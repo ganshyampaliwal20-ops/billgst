@@ -408,11 +408,11 @@ export default function DashboardLayout({
                                 onClick={handleLogout}
                                 className="flex items-center justify-center gap-2 w-full p-2.5 rounded-[9px] bg-[#FCEBEB] border-[0.5px] border-[#F7C1C1] text-[#791F1F] text-[14px] font-medium transition-colors hover:bg-[#F7C1C1]"
                             >
-                                <FaSignOutAlt /> Logout
+                                <FaSignOutAlt /> {t?.logout || 'Logout'}
                             </button>
                             <p className="text-xs text-slate-500 text-center mt-2 leading-relaxed">
-                                BillGST ek private app hai, government entity nahi.<br />
-                                Official GST info ke liye <a href="https://gst.gov.in" target="_blank" className="text-indigo-600 no-underline">gst.gov.in</a> dekhein.
+                                {t?.privateAppDisclaimer || 'BillGST is a private app, not a government entity.'}<br />
+                                {t?.officialGstInfo || 'For official GST info, visit '}<a href="https://gst.gov.in" target="_blank" className="text-indigo-600 no-underline">gst.gov.in</a>{t?.seeOfficialInfo ? ` ${t.seeOfficialInfo}` : ''}
                             </p>
                         </div>
                     </div>
