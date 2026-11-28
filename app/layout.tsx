@@ -27,6 +27,9 @@ export const metadata: Metadata = {
   verification: {
     google: "vPtda0GcH0gspOZA2hOGpfGpCVkT1e21W1AqfpHxCpw",
   },
+  alternates: {
+    canonical: "./",
+  },
   applicationName: "BillGST",
   appleWebApp: {
     capable: true,
