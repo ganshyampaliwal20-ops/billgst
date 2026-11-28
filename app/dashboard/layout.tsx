@@ -243,7 +243,7 @@ export default function DashboardLayout({
     return (
         <div className="h-[100dvh] bg-white flex flex-col overflow-hidden">
             {/* Global Safe Area Protector for Status Bar (Dark background makes white icons visible) */}
-            <div className="w-full bg-white shrink-0 md:hidden z-[100]" style={{ height: 'env(safe-area-inset-top, 0px)' }}></div>
+            <div className="w-full bg-[#0f172a] shrink-0 md:hidden z-[100]" style={{ height: 'env(safe-area-inset-top, 0px)' }}></div>
 
             {/* 2. Main Flex Container */}
             <div className="flex-1 flex overflow-hidden bg-[#f1f5f9] relative">
