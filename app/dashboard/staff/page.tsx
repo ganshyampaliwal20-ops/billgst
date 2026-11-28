@@ -8,12 +8,967 @@ import { useSession } from 'next-auth/react';
 import { normalizeRole, isOwnerRole } from '@/lib/role-utils';
 // jsPDF and autoTable dynamically imported below
 import { downloadAndShareFile } from '@/lib/utils';
+import { translations } from '@/lib/translations';
+
+const DATE_LOCALES: Record<string, string> = {
+    en: 'en-GB',
+    hi: 'hi-IN',
+    gu: 'gu-IN',
+    mr: 'mr-IN',
+    ta: 'ta-IN',
+    te: 'te-IN',
+    bn: 'bn-IN',
+    kn: 'kn-IN',
+    ml: 'ml-IN',
+    pa: 'pa-IN',
+};
+
+const STAFF_I18N: Record<string, any> = {
+    en: {
+        staffTitle: 'BillGST Staff',
+        attendanceManager: 'Attendance Manager',
+        monthlyPdfTitle: 'Monthly Attendance PDF Report (Download / Print / Share)',
+        pdfReport: 'PDF Report',
+        searchNamePlaceholder: 'Search name...',
+        addStaffMember: 'Add Staff Member',
+        editStaffMember: 'Edit Staff Member',
+        addBtn: 'Add',
+        allPresent: 'All Present',
+        present: 'Present',
+        absent: 'Absent',
+        halfDay: 'Half Day',
+        halfShort: 'Half',
+        leave: 'Leave',
+        all: 'All',
+        noStaffFound: 'No staff found',
+        addNewStaff: 'Add New Staff',
+        deletedBadge: 'Deleted',
+        editStaffDetails: 'Edit Staff Details',
+        confirmDeleteStaff: 'Delete {name}?',
+        staffRemoved: 'Staff removed',
+        details: 'Details',
+        uploadStaffPhoto: 'Upload staff photo',
+        photo: 'Photo',
+        fullName: 'Full Name',
+        namePlaceholder: 'e.g. Dilip Kumar',
+        phoneNumber: 'Phone Number (Mobile)',
+        phonePlaceholder: 'e.g. 9876543210',
+        roleDesignation: 'Role / Designation',
+        salaryCalcType: 'Salary Calculation Type',
+        dailyWage: 'Daily Wage',
+        monthlySalary: 'Monthly Salary',
+        dailyWageRate: 'Daily Wage Rate (₹ / Day)',
+        dailyWagePlaceholder: 'e.g. 500',
+        monthlySalaryLabel: 'Monthly Salary (₹ / Month)',
+        monthlySalaryPlaceholder: 'e.g. 15000',
+        advanceBalance: 'Advance Balance (₹)',
+        advancePlaceholder: 'e.g. 0',
+        saving: 'Saving...',
+        updateStaff: 'Update Staff',
+        saveStaff: 'Save Staff',
+        shiftTimings: 'Shift Timings',
+        inTime: 'IN TIME',
+        inTimeTitle: 'Enter Staff In Time',
+        outTime: 'OUT TIME',
+        outTimeTitle: 'Enter Staff Out Time',
+        noteRemark: 'Note / Remark',
+        notePlaceholder: 'e.g. 1 hour late / overtime...',
+        salaryType: 'Salary Type',
+        daily: 'Daily',
+        monthly: 'Monthly',
+        advance: 'Advance',
+        editStaff: 'Edit Staff',
+        salarySlip: 'Salary Slip',
+        masterPdfOptions: 'Master PDF Options',
+        salarySlipOptions: 'Salary Slip Options',
+        selectMonthForPdf: 'Select Month for PDF',
+        print: 'Print',
+        printFromViewer: 'Please print from the PDF viewer',
+        markedAllPresent: 'Marked all as present ✓',
+        compressingPhoto: 'Compressing photo...',
+        photoReady: 'Photo ready!',
+        photoCompressFailed: 'Failed to compress photo',
+        compressingAndSaving: 'Compressing and saving...',
+        photoUpdated: 'Photo updated!',
+        photoUpdateFailed: 'Failed to update photo',
+        staffNameRequired: 'Staff name is required',
+        masterReportReady: 'Master Report Ready!',
+        salarySlipReady: 'Salary Slip Ready!',
+        pdfSaveFailed: 'Failed to save PDF',
+        edit: 'Edit',
+        delete: 'Delete',
+        cancel: 'Cancel',
+        close: 'Close',
+        view: 'View',
+        share: 'Share',
+        download: 'Download',
+        phone: 'Phone',
+        roles: {
+            Worker: 'Worker',
+            Manager: 'Manager',
+            Accountant: 'Accountant',
+            Sales: 'Sales',
+            Cook: 'Cook',
+            Driver: 'Driver',
+            Housekeeping: 'Housekeeping',
+            Security: 'Security',
+            Gardener: 'Gardener',
+            Helper: 'Helper',
+            Other: 'Other',
+        },
+    },
+    hi: {
+        staffTitle: 'BillGST स्टाफ',
+        attendanceManager: 'हाजिरी मैनेजर',
+        monthlyPdfTitle: 'मासिक हाजिरी PDF रिपोर्ट (डाउनलोड / प्रिंट / शेयर करें)',
+        pdfReport: 'PDF रिपोर्ट',
+        searchNamePlaceholder: 'नाम खोजें...',
+        addStaffMember: 'नया स्टाफ जोड़ें',
+        editStaffMember: 'स्टाफ विवरण बदलें',
+        addBtn: 'जोड़ें',
+        allPresent: 'सभी उपस्थित',
+        present: 'उपस्थित',
+        absent: 'अनुपस्थित',
+        halfDay: 'हाफ डे',
+        halfShort: 'हाफ',
+        leave: 'छुट्टी',
+        all: 'सभी',
+        noStaffFound: 'कोई स्टाफ नहीं मिला',
+        addNewStaff: 'नया स्टाफ जोड़ें',
+        deletedBadge: 'हटाया गया',
+        editStaffDetails: 'स्टाफ विवरण संपादित करें',
+        confirmDeleteStaff: '{name} को हटाएं?',
+        staffRemoved: 'स्टाफ हटाया गया',
+        details: 'विवरण',
+        uploadStaffPhoto: 'स्टाफ फोटो अपलोड करें',
+        photo: 'फोटो',
+        fullName: 'पूरा नाम',
+        namePlaceholder: 'जैसे दिलीप कुमार',
+        phoneNumber: 'फ़ोन नंबर (मोबाइल)',
+        phonePlaceholder: 'जैसे 9876543210',
+        roleDesignation: 'पद / भूमिका',
+        salaryCalcType: 'वेतन गणना का प्रकार',
+        dailyWage: 'दैनिक वेतन',
+        monthlySalary: 'मासिक वेतन',
+        dailyWageRate: 'दैनिक मजदूरी दर (₹ / दिन)',
+        dailyWagePlaceholder: 'जैसे 500',
+        monthlySalaryLabel: 'मासिक वेतन (₹ / माह)',
+        monthlySalaryPlaceholder: 'जैसे 15000',
+        advanceBalance: 'एडवांस बकाया (₹)',
+        advancePlaceholder: 'जैसे 0',
+        saving: 'सहेजा जा रहा है...',
+        updateStaff: 'स्टाफ अपडेट करें',
+        saveStaff: 'स्टाफ सहेजें',
+        shiftTimings: 'उपस्थिति समय (शिफ्ट)',
+        inTime: 'आने का समय',
+        inTimeTitle: 'आने का समय दर्ज करें',
+        outTime: 'जाने का समय',
+        outTimeTitle: 'जाने का समय दर्ज करें',
+        noteRemark: 'टिप्पणी या कारण',
+        notePlaceholder: 'जैसे 1 घंटा लेट / ओवरटाइम...',
+        salaryType: 'वेतन प्रकार',
+        daily: 'दैनिक',
+        monthly: 'मासिक',
+        advance: 'एडवांस',
+        editStaff: 'स्टाफ संपादित करें',
+        salarySlip: 'सैलरी स्लिप',
+        masterPdfOptions: 'मास्टर PDF विकल्प',
+        salarySlipOptions: 'सैलरी स्लिप विकल्प',
+        selectMonthForPdf: 'PDF के लिए महीना चुनें',
+        print: 'प्रिंट',
+        printFromViewer: 'कृपया PDF व्यूअर से प्रिंट करें',
+        markedAllPresent: 'सभी को उपस्थित मार्क किया गया ✓',
+        compressingPhoto: 'फोटो कंप्रेस हो रहा है...',
+        photoReady: 'फोटो तैयार है!',
+        photoCompressFailed: 'फोटो कंप्रेस करने में विफल',
+        compressingAndSaving: 'कंप्रेस और सेव हो रहा है...',
+        photoUpdated: 'फोटो अपडेट हो गई!',
+        photoUpdateFailed: 'फोटो अपडेट करने में विफल',
+        staffNameRequired: 'स्टाफ का नाम डालना ज़रूरी है',
+        masterReportReady: 'मास्टर रिपोर्ट तैयार है!',
+        salarySlipReady: 'सैलरी स्लिप तैयार है!',
+        pdfSaveFailed: 'PDF सहेजने में विफल',
+        edit: 'संपादित करें',
+        delete: 'हटाएं',
+        cancel: 'रद्द करें',
+        close: 'बंद करें',
+        view: 'देखें',
+        share: 'साझा करें',
+        download: 'डाउनलोड',
+        phone: 'फ़ोन',
+        roles: {
+            Worker: 'कर्मचारी',
+            Manager: 'मैनेजर',
+            Accountant: 'अकाउंटेंट',
+            Sales: 'सेल्स',
+            Cook: 'रसोइया',
+            Driver: 'ड्राइवर',
+            Housekeeping: 'सफाईकर्मी',
+            Security: 'सुरक्षा गार्ड',
+            Gardener: 'माली',
+            Helper: 'हेल्पर',
+            Other: 'अन्य',
+        },
+    },
+    gu: {
+        staffTitle: 'BillGST સ્ટાફ',
+        attendanceManager: 'હાજરી મેનેજર',
+        monthlyPdfTitle: 'માસિક હાજરી PDF રિપોર્ટ (ડાઉનલોડ / પ્રિન્ટ / શેર કરો)',
+        pdfReport: 'PDF રિપોર્ટ',
+        searchNamePlaceholder: 'નામ શોધો...',
+        addStaffMember: 'નવો સ્ટાફ ઉમેરો',
+        editStaffMember: 'સ્ટાફ વિગત બદલો',
+        addBtn: 'ઉમેરો',
+        allPresent: 'બધા હાજર',
+        present: 'હાજર',
+        absent: 'ગેરહાજર',
+        halfDay: 'અડધો દિવસ',
+        halfShort: 'અડધો',
+        leave: 'રજા',
+        all: 'બધા',
+        noStaffFound: 'કોઈ સ્ટાફ મળ્યો નથી',
+        addNewStaff: 'નવો સ્ટાફ ઉમેરો',
+        deletedBadge: 'કાઢી નાખેલ',
+        editStaffDetails: 'સ્ટાફ વિગત સંપાદિત કરો',
+        confirmDeleteStaff: '{name} ને કાઢી નાખવું?',
+        staffRemoved: 'સ્ટાફ દૂર કરવામાં આવ્યો',
+        details: 'વિગતો',
+        uploadStaffPhoto: 'સ્ટાફ ફોટો અપલોડ કરો',
+        photo: 'ફોટો',
+        fullName: 'પૂરું નામ',
+        namePlaceholder: 'દા.ત. દિલીપ કુમાર',
+        phoneNumber: 'ફોન નંબર (મોબાઇલ)',
+        phonePlaceholder: 'દા.ત. 9876543210',
+        roleDesignation: 'હોદ્દો / ભૂમિકા',
+        salaryCalcType: 'પગાર ગણતરીનો પ્રકાર',
+        dailyWage: 'દૈનિક વેતન',
+        monthlySalary: 'માસિક પગાર',
+        dailyWageRate: 'દૈનિક મજૂરી દર (₹ / દિવસ)',
+        dailyWagePlaceholder: 'દા.ત. 500',
+        monthlySalaryLabel: 'માસિક પગાર (₹ / મહિનો)',
+        monthlySalaryPlaceholder: 'દા.ત. 15000',
+        advanceBalance: 'એડવાન્સ બાકી (₹)',
+        advancePlaceholder: 'દા.ત. 0',
+        saving: 'સાચવી રહ્યું છે...',
+        updateStaff: 'સ્ટાફ અપડેટ કરો',
+        saveStaff: 'સ્ટાફ સાચવો',
+        shiftTimings: 'શિફ્ટ સમય',
+        inTime: 'આવવાનો સમય',
+        inTimeTitle: 'આવવાનો સમય દાખલ કરો',
+        outTime: 'જવાનો સમય',
+        outTimeTitle: 'જવાનો સમય દાખલ કરો',
+        noteRemark: 'નોંધ / કારણ',
+        notePlaceholder: 'દા.ત. 1 કલાક મોડું / ઓવરટાઇમ...',
+        salaryType: 'પગાર પ્રકાર',
+        daily: 'દૈનિક',
+        monthly: 'માસિક',
+        advance: 'એડવાન્સ',
+        editStaff: 'સ્ટાફ સંપાદિત કરો',
+        salarySlip: 'પગાર સ્લિપ',
+        masterPdfOptions: 'માસ્ટર PDF વિકલ્પો',
+        salarySlipOptions: 'પગાર સ્લિપ વિકલ્પો',
+        selectMonthForPdf: 'PDF માટે મહિનો પસંદ કરો',
+        print: 'પ્રિન્ટ',
+        printFromViewer: 'કૃપા કરીને PDF વ્યૂઅરમાંથી પ્રિન્ટ કરો',
+        markedAllPresent: 'બધાને હાજર માર્ક કર્યા ✓',
+        compressingPhoto: 'ફોટો કોમ્પ્રેસ થઈ રહ્યો છે...',
+        photoReady: 'ફોટો તૈયાર છે!',
+        photoCompressFailed: 'ફોટો કોમ્પ્રેસ કરવામાં નિષ્ફળ',
+        compressingAndSaving: 'કોમ્પ્રેસ અને સેવ થઈ રહ્યું છે...',
+        photoUpdated: 'ફોટો અપડેટ થયો!',
+        photoUpdateFailed: 'ફોટો અપડેટ કરવામાં નિષ્ફળ',
+        staffNameRequired: 'સ્ટાફનું નામ દાખલ કરવું જરૂરી છે',
+        masterReportReady: 'માસ્ટર રિપોર્ટ તૈયાર છે!',
+        salarySlipReady: 'પગાર સ્લિપ તૈયાર છે!',
+        pdfSaveFailed: 'PDF સાચવવામાં નિષ્ફળ',
+        edit: 'સંપાદિત કરો',
+        delete: 'કાઢી નાખો',
+        cancel: 'રદ કરો',
+        close: 'બંધ કરો',
+        view: 'જુઓ',
+        share: 'શેર કરો',
+        download: 'ડાઉનલોડ',
+        phone: 'ફોન',
+        roles: {
+            Worker: 'કામદાર',
+            Manager: 'મેનેજર',
+            Accountant: 'એકાઉન્ટન્ટ',
+            Sales: 'સેલ્સ',
+            Cook: 'રસોઇયો',
+            Driver: 'ડ્રાઇવર',
+            Housekeeping: 'હાઉસકીપિંગ',
+            Security: 'સિક્યુરિટી',
+            Gardener: 'માળી',
+            Helper: 'હેલ્પર',
+            Other: 'અન્ય',
+        },
+    },
+    mr: {
+        staffTitle: 'BillGST कर्मचारी',
+        attendanceManager: 'हजेरी व्यवस्थापक',
+        monthlyPdfTitle: 'मासिक हजेरी PDF अहवाल (डाउनलोड / प्रिंट / शेअर करा)',
+        pdfReport: 'PDF अहवाल',
+        searchNamePlaceholder: 'नाव शोधा...',
+        addStaffMember: 'नवीन कर्मचारी जोडा',
+        editStaffMember: 'कर्मचारी तपशील बदला',
+        addBtn: 'जोडा',
+        allPresent: 'सर्व हजर',
+        present: 'हजर',
+        absent: 'गैरहजर',
+        halfDay: 'अर्धा दिवस',
+        halfShort: 'अर्धा',
+        leave: 'रजा',
+        all: 'सर्व',
+        noStaffFound: 'कोणताही कर्मचारी सापडला नाही',
+        addNewStaff: 'नवीन कर्मचारी जोडा',
+        deletedBadge: 'हटवले',
+        editStaffDetails: 'कर्मचारी तपशील संपादित करा',
+        confirmDeleteStaff: '{name} ला हटवायचे का?',
+        staffRemoved: 'कर्मचारी काढला',
+        details: 'तपशील',
+        uploadStaffPhoto: 'कर्मचारी फोटो अपलोड करा',
+        photo: 'फोटो',
+        fullName: 'पूर्ण नाव',
+        namePlaceholder: 'उदा. दिलीप कुमार',
+        phoneNumber: 'फोन नंबर (मोबाईल)',
+        phonePlaceholder: 'उदा. 9876543210',
+        roleDesignation: 'पद / भूमिका',
+        salaryCalcType: 'पगार मोजणी प्रकार',
+        dailyWage: 'दैनिक मजुरी',
+        monthlySalary: 'मासिक पगार',
+        dailyWageRate: 'दैनिक मजुरी दर (₹ / दिवस)',
+        dailyWagePlaceholder: 'उदा. 500',
+        monthlySalaryLabel: 'मासिक पगार (₹ / महिना)',
+        monthlySalaryPlaceholder: 'उदा. 15000',
+        advanceBalance: 'अॅडव्हान्स शिल्लक (₹)',
+        advancePlaceholder: 'उदा. 0',
+        saving: 'जतन होत आहे...',
+        updateStaff: 'कर्मचारी अपडेट करा',
+        saveStaff: 'कर्मचारी जतन करा',
+        shiftTimings: 'शिफ्ट वेळा',
+        inTime: 'येण्याची वेळ',
+        inTimeTitle: 'येण्याची वेळ नोंदवा',
+        outTime: 'जाण्याची वेळ',
+        outTimeTitle: 'जाण्याची वेळ नोंदवा',
+        noteRemark: 'टीप / कारण',
+        notePlaceholder: 'उदा. 1 तास उशीर / ओव्हरटाईम...',
+        salaryType: 'पगार प्रकार',
+        daily: 'दैनिक',
+        monthly: 'मासिक',
+        advance: 'अॅडव्हान्स',
+        editStaff: 'कर्मचारी संपादित करा',
+        salarySlip: 'पगार स्लिप',
+        masterPdfOptions: 'मास्टर PDF पर्याय',
+        salarySlipOptions: 'पगार स्लिप पर्याय',
+        selectMonthForPdf: 'PDF साठी महिना निवडा',
+        print: 'प्रिंट',
+        printFromViewer: 'कृपया PDF व्ह्यूअरमधून प्रिंट करा',
+        markedAllPresent: 'सर्व हजर म्हणून नोंदवले ✓',
+        compressingPhoto: 'फोटो कॉम्प्रेस होत आहे...',
+        photoReady: 'फोटो तयार आहे!',
+        photoCompressFailed: 'फोटो कॉम्प्रेस करण्यात अयशस्वी',
+        compressingAndSaving: 'कॉम्प्रेस आणि जतन होत आहे...',
+        photoUpdated: 'फोटो अपडेट झाला!',
+        photoUpdateFailed: 'फोटो अपडेट करण्यात अयशस्वी',
+        staffNameRequired: 'कर्मचाऱ्याचे नाव आवश्यक आहे',
+        masterReportReady: 'मास्टर अहवाल तयार आहे!',
+        salarySlipReady: 'पगार स्लिप तयार आहे!',
+        pdfSaveFailed: 'PDF जतन करण्यात अयशस्वी',
+        edit: 'संपादित करा',
+        delete: 'हटवा',
+        cancel: 'रद्द करा',
+        close: 'बंद करा',
+        view: 'पहा',
+        share: 'शेअर करा',
+        download: 'डाउनलोड',
+        phone: 'फोन',
+        roles: {
+            Worker: 'कामगार',
+            Manager: 'व्यवस्थापक',
+            Accountant: 'अकाउंटंट',
+            Sales: 'विक्री',
+            Cook: 'स्वयंपाकी',
+            Driver: 'ड्रायव्हर',
+            Housekeeping: 'हाऊसकीपिंग',
+            Security: 'सुरक्षा रक्षक',
+            Gardener: 'माळी',
+            Helper: 'मदतनीस',
+            Other: 'इतर',
+        },
+    },
+    ta: {
+        staffTitle: 'BillGST ஊழியர்கள்',
+        attendanceManager: 'வருகை மேலாளர்',
+        monthlyPdfTitle: 'மாதாந்திர வருகை PDF அறிக்கை (பதிவிறக்க / அச்சிட / பகிர)',
+        pdfReport: 'PDF அறிக்கை',
+        searchNamePlaceholder: 'பெயரைத் தேடு...',
+        addStaffMember: 'ஊழியரைச் சேர்',
+        editStaffMember: 'ஊழியர் விவரம் திருத்து',
+        addBtn: 'சேர்',
+        allPresent: 'அனைவரும் வருகை',
+        present: 'வருகை',
+        absent: 'விடுப்பு',
+        halfDay: 'அரை நாள்',
+        halfShort: 'அரை',
+        leave: 'விடுமுறை',
+        all: 'அனைத்தும்',
+        noStaffFound: 'ஊழியர்கள் இல்லை',
+        addNewStaff: 'புதிய ஊழியரைச் சேர்',
+        deletedBadge: 'நீக்கப்பட்டது',
+        editStaffDetails: 'ஊழியர் விவரங்களைத் திருத்து',
+        confirmDeleteStaff: '{name} ஐ நீக்கவா?',
+        staffRemoved: 'ஊழியர் நீக்கப்பட்டார்',
+        details: 'விவரங்கள்',
+        uploadStaffPhoto: 'ஊழியர் புகைப்படம் பதிவேற்று',
+        photo: 'புகைப்படம்',
+        fullName: 'முழுப் பெயர்',
+        namePlaceholder: 'எ.கா. திலீப் குமார்',
+        phoneNumber: 'தொலைபேசி எண் (மொபைல்)',
+        phonePlaceholder: 'எ.கா. 9876543210',
+        roleDesignation: 'பதவி / பொறுப்பு',
+        salaryCalcType: 'சம்பள கணக்கீட்டு வகை',
+        dailyWage: 'தினசரி கூலி',
+        monthlySalary: 'மாதாந்திர சம்பளம்',
+        dailyWageRate: 'தினசரி கூலி விகிதம் (₹ / நாள்)',
+        dailyWagePlaceholder: 'எ.கா. 500',
+        monthlySalaryLabel: 'மாதாந்திர சம்பளம் (₹ / மாதம்)',
+        monthlySalaryPlaceholder: 'எ.கா. 15000',
+        advanceBalance: 'முன்பணம் நிலுவை (₹)',
+        advancePlaceholder: 'எ.கா. 0',
+        saving: 'சேமிக்கிறது...',
+        updateStaff: 'ஊழியரைப் புதுப்பி',
+        saveStaff: 'ஊழியரைச் சேமி',
+        shiftTimings: 'பணி நேரம்',
+        inTime: 'வந்த நேரம்',
+        inTimeTitle: 'வந்த நேரத்தை உள்ளிடவும்',
+        outTime: 'சென்ற நேரம்',
+        outTimeTitle: 'சென்ற நேரத்தை உள்ளிடவும்',
+        noteRemark: 'குறிப்பு / காரணம்',
+        notePlaceholder: 'எ.கா. 1 மணி நேரம் தாமதம் / ஓவர்டைம்...',
+        salaryType: 'சம்பள வகை',
+        daily: 'தினசரி',
+        monthly: 'மாதாந்திர',
+        advance: 'முன்பணம்',
+        editStaff: 'ஊழியரைத் திருத்து',
+        salarySlip: 'சம்பள சீட்டு',
+        masterPdfOptions: 'மாஸ்டர் PDF விருப்பங்கள்',
+        salarySlipOptions: 'சம்பள சீட்டு விருப்பங்கள்',
+        selectMonthForPdf: 'PDF க்கு மாதத்தைத் தேர்ந்தெடுக்கவும்',
+        print: 'அச்சிடு',
+        printFromViewer: 'PDF பார்வையாளரிலிருந்து அச்சிடவும்',
+        markedAllPresent: 'அனைவரும் வருகையாக குறிக்கப்பட்டது ✓',
+        compressingPhoto: 'புகைப்படம் சுருக்கப்படுகிறது...',
+        photoReady: 'புகைப்படம் தயார்!',
+        photoCompressFailed: 'புகைப்படம் சுருக்க முடியவில்லை',
+        compressingAndSaving: 'சுருக்கி சேமிக்கிறது...',
+        photoUpdated: 'புகைப்படம் புதுப்பிக்கப்பட்டது!',
+        photoUpdateFailed: 'புகைப்படம் புதுப்பிக்க முடியவில்லை',
+        staffNameRequired: 'ஊழியர் பெயர் அவசியம்',
+        masterReportReady: 'மாஸ்டர் அறிக்கை தயார்!',
+        salarySlipReady: 'சம்பள சீட்டு தயார்!',
+        pdfSaveFailed: 'PDF சேமிக்க முடியவில்லை',
+        edit: 'திருத்து',
+        delete: 'நீக்கு',
+        cancel: 'ரத்து',
+        close: 'மூடு',
+        view: 'பார்',
+        share: 'பகிர்',
+        download: 'பதிவிறக்கு',
+        phone: 'தொலைபேசி',
+        roles: {
+            Worker: 'தொழிலாளி',
+            Manager: 'மேலாளர்',
+            Accountant: 'கணக்காளர்',
+            Sales: 'விற்பனை',
+            Cook: 'சமையல்காரர்',
+            Driver: 'ஓட்டுநர்',
+            Housekeeping: 'சுத்தம் செய்பவர்',
+            Security: 'காவலாளி',
+            Gardener: 'தோட்டக்காரர்',
+            Helper: 'உதவியாளர்',
+            Other: 'மற்றவை',
+        },
+    },
+    te: {
+        staffTitle: 'BillGST సిబ్బంది',
+        attendanceManager: 'హాజరు మేనేజర్',
+        monthlyPdfTitle: 'నెలవారీ హాజరు PDF నివేదిక (డౌన్‌లోడ్ / ప్రింట్ / షేర్)',
+        pdfReport: 'PDF నివేదిక',
+        searchNamePlaceholder: 'పేరు శోధించండి...',
+        addStaffMember: 'సిబ్బందిని జోడించండి',
+        editStaffMember: 'సిబ్బంది వివరాలను మార్చండి',
+        addBtn: 'జోడించు',
+        allPresent: 'అందరూ హాజరు',
+        present: 'హాజరు',
+        absent: 'గైర్హాజరు',
+        halfDay: 'సగం రోజు',
+        halfShort: 'సగం',
+        leave: 'సెలవు',
+        all: 'అన్నీ',
+        noStaffFound: 'సిబ్బంది కనుగొనబడలేదు',
+        addNewStaff: 'కొత్త సిబ్బందిని జోడించండి',
+        deletedBadge: 'తొలగించబడింది',
+        editStaffDetails: 'సిబ్బంది వివరాలను సవరించండి',
+        confirmDeleteStaff: '{name} ని తొలగించాలా?',
+        staffRemoved: 'సిబ్బంది తొలగించబడ్డారు',
+        details: 'వివరాలు',
+        uploadStaffPhoto: 'సిబ్బంది ఫోటో అప్‌లోడ్ చేయండి',
+        photo: 'ఫోటో',
+        fullName: 'పూర్తి పేరు',
+        namePlaceholder: 'ఉదా. దిలీప్ కుమార్',
+        phoneNumber: 'ఫోన్ నంబర్ (మొబైల్)',
+        phonePlaceholder: 'ఉదా. 9876543210',
+        roleDesignation: 'హోదా / పాత్ర',
+        salaryCalcType: 'జీతం లెక్కింపు రకం',
+        dailyWage: 'రోజువారీ వేతనం',
+        monthlySalary: 'నెలవారీ జీతం',
+        dailyWageRate: 'రోజువారీ వేతనం రేటు (₹ / రోజు)',
+        dailyWagePlaceholder: 'ఉదా. 500',
+        monthlySalaryLabel: 'నెలవారీ జీతం (₹ / నెల)',
+        monthlySalaryPlaceholder: 'ఉదా. 15000',
+        advanceBalance: 'అడ్వాన్స్ బ్యాలెన్స్ (₹)',
+        advancePlaceholder: 'ఉదా. 0',
+        saving: 'సేవ్ అవుతోంది...',
+        updateStaff: 'సిబ్బందిని అప్‌డేట్ చేయండి',
+        saveStaff: 'సిబ్బందిని సేవ్ చేయండి',
+        shiftTimings: 'షిఫ్ట్ సమయాలు',
+        inTime: 'వచ్చిన సమయం',
+        inTimeTitle: 'వచ్చిన సమయాన్ని నమోదు చేయండి',
+        outTime: 'వెళ్ళిన సమయం',
+        outTimeTitle: 'వెళ్ళిన సమయాన్ని నమోదు చేయండి',
+        noteRemark: 'గమనిక / కారణం',
+        notePlaceholder: 'ఉదా. 1 గంట ఆలస్యం / ఓవర్‌టైమ్...',
+        salaryType: 'జీతం రకం',
+        daily: 'రోజువారీ',
+        monthly: 'నెలవారీ',
+        advance: 'అడ్వాన్స్',
+        editStaff: 'సిబ్బందిని సవరించండి',
+        salarySlip: 'జీతం స్లిప్',
+        masterPdfOptions: 'మాస్టర్ PDF ఎంపికలు',
+        salarySlipOptions: 'జీతం స్లిప్ ఎంపికలు',
+        selectMonthForPdf: 'PDF కోసం నెలను ఎంచుకోండి',
+        print: 'ప్రింట్',
+        printFromViewer: 'దయచేసి PDF వ్యూయర్ నుండి ప్రింట్ చేయండి',
+        markedAllPresent: 'అందరినీ హాజరుగా గుర్తించారు ✓',
+        compressingPhoto: 'ఫోటో కంప్రెస్ అవుతోంది...',
+        photoReady: 'ఫోటో సిద్ధంగా ఉంది!',
+        photoCompressFailed: 'ఫోటో కంప్రెస్ చేయడంలో విఫలమైంది',
+        compressingAndSaving: 'కంప్రెస్ చేసి సేవ్ చేస్తోంది...',
+        photoUpdated: 'ఫోటో అప్‌డేట్ చేయబడింది!',
+        photoUpdateFailed: 'ఫోటో అప్‌డేట్ చేయడంలో విఫలమైంది',
+        staffNameRequired: 'సిబ్బంది పేరు అవసరం',
+        masterReportReady: 'మాస్టర్ నివేదిక సిద్ధంగా ఉంది!',
+        salarySlipReady: 'జీతం స్లిప్ సిద్ధంగా ఉంది!',
+        pdfSaveFailed: 'PDF సేవ్ చేయడంలో విఫలమైంది',
+        edit: 'సవరించు',
+        delete: 'తొలగించు',
+        cancel: 'రద్దు',
+        close: 'మూసివేయి',
+        view: 'చూడు',
+        share: 'షేర్',
+        download: 'డౌన్‌లోడ్',
+        phone: 'ఫోన్',
+        roles: {
+            Worker: 'కార్మికుడు',
+            Manager: 'మేనేజర్',
+            Accountant: 'అకౌంటెంట్',
+            Sales: 'సేల్స్',
+            Cook: 'వంటవాడు',
+            Driver: 'డ్రైవర్',
+            Housekeeping: 'హౌస్‌కీపింగ్',
+            Security: 'సెక్యూరిటీ',
+            Gardener: 'తోటమాలి',
+            Helper: 'సహాయకుడు',
+            Other: 'ఇతరులు',
+        },
+    },
+    bn: {
+        staffTitle: 'BillGST স্টাফ',
+        attendanceManager: 'হাজিরা ম্যানেজার',
+        monthlyPdfTitle: 'মাসিক হাজিরা PDF রিপোর্ট (ডাউনলোড / প্রিন্ট / শেয়ার)',
+        pdfReport: 'PDF রিপোর্ট',
+        searchNamePlaceholder: 'নাম খুঁজুন...',
+        addStaffMember: 'নতুন স্টাফ যোগ করুন',
+        editStaffMember: 'স্টাফ তথ্য পরিবর্তন করুন',
+        addBtn: 'যোগ',
+        allPresent: 'সবাই উপস্থিত',
+        present: 'উপস্থিত',
+        absent: 'অনুপস্থিত',
+        halfDay: 'অর্ধেক দিন',
+        halfShort: 'অর্ধেক',
+        leave: 'ছুটি',
+        all: 'সব',
+        noStaffFound: 'কোনো স্টাফ পাওয়া যায়নি',
+        addNewStaff: 'নতুন স্টাফ যোগ করুন',
+        deletedBadge: 'মুছে ফেলা',
+        editStaffDetails: 'স্টাফ তথ্য সম্পাদনা করুন',
+        confirmDeleteStaff: '{name} কে মুছে ফেলবেন?',
+        staffRemoved: 'স্টাফ সরানো হয়েছে',
+        details: 'বিবরণ',
+        uploadStaffPhoto: 'স্টাফের ছবি আপলোড করুন',
+        photo: 'ছবি',
+        fullName: 'পুরো নাম',
+        namePlaceholder: 'যেমন দিলীপ কুমার',
+        phoneNumber: 'ফোন নম্বর (মোবাইল)',
+        phonePlaceholder: 'যেমন 9876543210',
+        roleDesignation: 'পদবী / ভূমিকা',
+        salaryCalcType: 'বেতন গণনার ধরন',
+        dailyWage: 'দৈনিক মজুরি',
+        monthlySalary: 'মাসিক বেতন',
+        dailyWageRate: 'দৈনিক মজুরি হার (₹ / দিন)',
+        dailyWagePlaceholder: 'যেমন 500',
+        monthlySalaryLabel: 'মাসিক বেতন (₹ / মাস)',
+        monthlySalaryPlaceholder: 'যেমন 15000',
+        advanceBalance: 'অগ্রিম বকেয়া (₹)',
+        advancePlaceholder: 'যেমন 0',
+        saving: 'সংরক্ষণ হচ্ছে...',
+        updateStaff: 'স্টাফ আপডেট করুন',
+        saveStaff: 'স্টাফ সংরক্ষণ করুন',
+        shiftTimings: 'শিফট সময়',
+        inTime: 'আসার সময়',
+        inTimeTitle: 'আসার সময় লিখুন',
+        outTime: 'যাওয়ার সময়',
+        outTimeTitle: 'যাওয়ার সময় লিখুন',
+        noteRemark: 'নোট / মন্তব্য',
+        notePlaceholder: 'যেমন ১ ঘণ্টা দেরি / ওভারটাইম...',
+        salaryType: 'বেতনের ধরন',
+        daily: 'দৈনিক',
+        monthly: 'মাসিক',
+        advance: 'অগ্রিম',
+        editStaff: 'স্টাফ সম্পাদনা করুন',
+        salarySlip: 'বেতন স্লিপ',
+        masterPdfOptions: 'মাস্টার PDF বিকল্প',
+        salarySlipOptions: 'বেতন স্লিপ বিকল্প',
+        selectMonthForPdf: 'PDF এর জন্য মাস নির্বাচন করুন',
+        print: 'প্রিন্ট',
+        printFromViewer: 'অনুগ্রহ করে PDF ভিউয়ার থেকে প্রিন্ট করুন',
+        markedAllPresent: 'সবাইকে উপস্থিত চিহ্নিত করা হয়েছে ✓',
+        compressingPhoto: 'ছবি কম্প্রেস হচ্ছে...',
+        photoReady: 'ছবি প্রস্তুত!',
+        photoCompressFailed: 'ছবি কম্প্রেস করতে ব্যর্থ',
+        compressingAndSaving: 'কম্প্রেস এবং সেভ হচ্ছে...',
+        photoUpdated: 'ছবি আপডেট হয়েছে!',
+        photoUpdateFailed: 'ছবি আপডেট করতে ব্যর্থ',
+        staffNameRequired: 'স্টাফের নাম আবশ্যক',
+        masterReportReady: 'মাস্টার রিপোর্ট প্রস্তুত!',
+        salarySlipReady: 'বেতন স্লিপ প্রস্তুত!',
+        pdfSaveFailed: 'PDF সংরক্ষণ করতে ব্যর্থ',
+        edit: 'সম্পাদনা',
+        delete: 'মুছুন',
+        cancel: 'বাতিল',
+        close: 'বন্ধ',
+        view: 'দেখুন',
+        share: 'শেয়ার',
+        download: 'ডাউনলোড',
+        phone: 'ফোন',
+        roles: {
+            Worker: 'কর্মী',
+            Manager: 'ম্যানেজার',
+            Accountant: 'হিসাবরক্ষক',
+            Sales: 'সেলস',
+            Cook: 'বাবুর্চি',
+            Driver: 'ড্রাইভার',
+            Housekeeping: 'হাউসকিপিং',
+            Security: 'নিরাপত্তা',
+            Gardener: 'মালি',
+            Helper: 'সহকারী',
+            Other: 'অন্যান্য',
+        },
+    },
+    kn: {
+        staffTitle: 'BillGST ಸಿಬ್ಬಂದಿ',
+        attendanceManager: 'ಹಾಜರಾತಿ ವ್ಯವಸ್ಥಾಪಕ',
+        monthlyPdfTitle: 'ಮಾಸಿಕ ಹಾಜರಾತಿ PDF ವರದಿ (ಡೌನ್‌ಲೋಡ್ / ಪ್ರಿಂಟ್ / ಹಂಚಿ)',
+        pdfReport: 'PDF ವರದಿ',
+        searchNamePlaceholder: 'ಹೆಸರು ಹುಡುಕಿ...',
+        addStaffMember: 'ಸಿಬ್ಬಂದಿ ಸೇರಿಸಿ',
+        editStaffMember: 'ಸಿಬ್ಬಂದಿ ವಿವರ ಬದಲಿಸಿ',
+        addBtn: 'ಸೇರಿಸಿ',
+        allPresent: 'ಎಲ್ಲರೂ ಹಾಜರು',
+        present: 'ಹಾಜರು',
+        absent: 'ಗೈರು',
+        halfDay: 'ಅರ್ಧ ದಿನ',
+        halfShort: 'ಅರ್ಧ',
+        leave: 'ರಜೆ',
+        all: 'ಎಲ್ಲಾ',
+        noStaffFound: 'ಯಾವುದೇ ಸಿಬ್ಬಂದಿ ಕಂಡುಬಂದಿಲ್ಲ',
+        addNewStaff: 'ಹೊಸ ಸಿಬ್ಬಂದಿ ಸೇರಿಸಿ',
+        deletedBadge: 'ಅಳಿಸಲಾಗಿದೆ',
+        editStaffDetails: 'ಸಿಬ್ಬಂದಿ ವಿವರಗಳನ್ನು ತಿದ್ದುಪಡಿ ಮಾಡಿ',
+        confirmDeleteStaff: '{name} ಅವರನ್ನು ಅಳಿಸಬೇಕೇ?',
+        staffRemoved: 'ಸಿಬ್ಬಂದಿಯನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ',
+        details: 'ವಿವರಗಳು',
+        uploadStaffPhoto: 'ಸಿಬ್ಬಂದಿ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ',
+        photo: 'ಫೋಟೋ',
+        fullName: 'ಪೂರ್ಣ ಹೆಸರು',
+        namePlaceholder: 'ಉದಾ. ದಿಲೀಪ್ ಕುಮಾರ್',
+        phoneNumber: 'ಫೋನ್ ಸಂಖ್ಯೆ (ಮೊಬೈಲ್)',
+        phonePlaceholder: 'ಉದಾ. 9876543210',
+        roleDesignation: 'ಹುದ್ದೆ / ಪಾತ್ರ',
+        salaryCalcType: 'ವೇತನ ಲೆಕ್ಕಾಚಾರ ವಿಧಾನ',
+        dailyWage: 'ದಿನಗೂಲಿ',
+        monthlySalary: 'ಮಾಸಿಕ ವೇತನ',
+        dailyWageRate: 'ದಿನಗೂಲಿ ದರ (₹ / ದಿನ)',
+        dailyWagePlaceholder: 'ಉದಾ. 500',
+        monthlySalaryLabel: 'ಮಾಸಿಕ ವೇತನ (₹ / ತಿಂಗಳು)',
+        monthlySalaryPlaceholder: 'ಉದಾ. 15000',
+        advanceBalance: 'ಮುಂಗಡ ಬಾಕಿ (₹)',
+        advancePlaceholder: 'ಉದಾ. 0',
+        saving: 'ಉಳಿಸಲಾಗುತ್ತಿದೆ...',
+        updateStaff: 'ಸಿಬ್ಬಂದಿ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ',
+        saveStaff: 'ಸಿಬ್ಬಂದಿ ಉಳಿಸಿ',
+        shiftTimings: 'ಶಿಫ್ಟ್ ಸಮಯ',
+        inTime: 'ಬಂದ ಸಮಯ',
+        inTimeTitle: 'ಬಂದ ಸಮಯವನ್ನು ನಮೂದಿಸಿ',
+        outTime: 'ಹೋದ ಸಮಯ',
+        outTimeTitle: 'ಹೋದ ಸಮಯವನ್ನು ನಮೂದಿಸಿ',
+        noteRemark: 'ಟಿಪ್ಪಣಿ / ಕಾರಣ',
+        notePlaceholder: 'ಉದಾ. 1 ಗಂಟೆ ತಡ / ಓವರ್‌ಟೈಮ್...',
+        salaryType: 'ವೇತನ ಪ್ರಕಾರ',
+        daily: 'ದೈನಂದಿನ',
+        monthly: 'ಮಾಸಿಕ',
+        advance: 'ಮುಂಗಡ',
+        editStaff: 'ಸಿಬ್ಬಂದಿ ತಿದ್ದುಪಡಿ',
+        salarySlip: 'ವೇತನ ಚೀಟಿ',
+        masterPdfOptions: 'ಮಾಸ್ಟರ್ PDF ಆಯ್ಕೆಗಳು',
+        salarySlipOptions: 'ವೇತನ ಚೀಟಿ ಆಯ್ಕೆಗಳು',
+        selectMonthForPdf: 'PDF ಗಾಗಿ ತಿಂಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+        print: 'ಪ್ರಿಂಟ್',
+        printFromViewer: 'ದಯವಿಟ್ಟು PDF ವೀಕ್ಷಕದಿಂದ ಪ್ರಿಂಟ್ ಮಾಡಿ',
+        markedAllPresent: 'ಎಲ್ಲರನ್ನೂ ಹಾಜರು ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ ✓',
+        compressingPhoto: 'ಫೋಟೋ ಕಂಪ್ರೆಸ್ ಆಗುತ್ತಿದೆ...',
+        photoReady: 'ಫೋಟೋ ಸಿದ್ಧವಾಗಿದೆ!',
+        photoCompressFailed: 'ಫೋಟೋ ಕಂಪ್ರೆಸ್ ವಿಫಲವಾಗಿದೆ',
+        compressingAndSaving: 'ಕಂಪ್ರೆಸ್ ಮಾಡಿ ಉಳಿಸಲಾಗುತ್ತಿದೆ...',
+        photoUpdated: 'ಫೋಟೋ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ!',
+        photoUpdateFailed: 'ಫೋಟೋ ಅಪ್‌ಡೇಟ್ ವಿಫಲವಾಗಿದೆ',
+        staffNameRequired: 'ಸಿಬ್ಬಂದಿ ಹೆಸರು ಅಗತ್ಯವಿದೆ',
+        masterReportReady: 'ಮಾಸ್ಟರ್ ವರದಿ ಸಿದ್ಧವಾಗಿದೆ!',
+        salarySlipReady: 'ವೇತನ ಚೀಟಿ ಸಿದ್ಧವಾಗಿದೆ!',
+        pdfSaveFailed: 'PDF ಉಳಿಸಲು ವಿಫಲವಾಗಿದೆ',
+        edit: 'ತಿದ್ದುಪಡಿ',
+        delete: 'ಅಳಿಸಿ',
+        cancel: 'ರದ್ದು',
+        close: 'ಮುಚ್ಚಿ',
+        view: 'ನೋಡಿ',
+        share: 'ಹಂಚಿ',
+        download: 'ಡೌನ್‌ಲೋಡ್',
+        phone: 'ಫೋನ್',
+        roles: {
+            Worker: 'ಕಾರ್ಮಿಕ',
+            Manager: 'ವ್ಯವಸ್ಥಾಪಕ',
+            Accountant: 'ಲೆಕ್ಕಪರಿಶೋಧಕ',
+            Sales: 'ಮಾರಾಟ',
+            Cook: 'ಅಡುಗೆಯವರು',
+            Driver: 'ಚಾಲಕ',
+            Housekeeping: 'ಹೌಸ್‌ಕೀಪಿಂಗ್',
+            Security: 'ಭದ್ರತಾ ಸಿಬ್ಬಂದಿ',
+            Gardener: 'ತೋಟಗಾರ',
+            Helper: 'ಸಹಾಯಕ',
+            Other: 'ಇತರೆ',
+        },
+    },
+    ml: {
+        staffTitle: 'BillGST സ്റ്റാഫ്',
+        attendanceManager: 'ഹാജർ മാനേജർ',
+        monthlyPdfTitle: 'മാസാന്ത ഹാജർ PDF റിപ്പോർട്ട് (ഡൗൺലോഡ് / പ്രിന്റ് / ഷെയർ)',
+        pdfReport: 'PDF റിപ്പോർട്ട്',
+        searchNamePlaceholder: 'പേര് തിരയുക...',
+        addStaffMember: 'സ്റ്റാഫിനെ ചേർക്കുക',
+        editStaffMember: 'സ്റ്റാഫ് വിവരങ്ങൾ തിരുത്തുക',
+        addBtn: 'ചേർക്കുക',
+        allPresent: 'എല്ലാവരും ഹാജർ',
+        present: 'ഹാജർ',
+        absent: 'ആബ്‌സന്റ്',
+        halfDay: 'അര ദിവസം',
+        halfShort: 'അര',
+        leave: 'അവധി',
+        all: 'എല്ലാം',
+        noStaffFound: 'സ്റ്റാഫിനെ കണ്ടെത്തിയില്ല',
+        addNewStaff: 'പുതിയ സ്റ്റാഫിനെ ചേർക്കുക',
+        deletedBadge: 'നീക്കം ചെയ്തു',
+        editStaffDetails: 'സ്റ്റാഫ് വിവരങ്ങൾ എഡിറ്റ് ചെയ്യുക',
+        confirmDeleteStaff: '{name} നെ നീക്കം ചെയ്യണോ?',
+        staffRemoved: 'സ്റ്റാഫിനെ നീക്കം ചെയ്തു',
+        details: 'വിവരങ്ങൾ',
+        uploadStaffPhoto: 'സ്റ്റാഫ് ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുക',
+        photo: 'ഫോട്ടോ',
+        fullName: 'പൂർണ്ണ നാമം',
+        namePlaceholder: 'ഉദാ. ദിലീപ് കുമാർ',
+        phoneNumber: 'ഫോൺ നമ്പർ (മൊബൈൽ)',
+        phonePlaceholder: 'ഉദാ. 9876543210',
+        roleDesignation: 'തസ്തിക / റോൾ',
+        salaryCalcType: 'ശമ്പള കണക്കുകൂട്ടൽ രീതി',
+        dailyWage: 'ദിവസക്കൂലി',
+        monthlySalary: 'മാസ ശമ്പളം',
+        dailyWageRate: 'ദിവസക്കൂലി നിരക്ക് (₹ / ദിവസം)',
+        dailyWagePlaceholder: 'ഉദാ. 500',
+        monthlySalaryLabel: 'മാസ ശമ്പളം (₹ / മാസം)',
+        monthlySalaryPlaceholder: 'ഉദാ. 15000',
+        advanceBalance: 'അഡ്വാൻസ് ബാക്കി (₹)',
+        advancePlaceholder: 'ഉദാ. 0',
+        saving: 'സേവ് ചെയ്യുന്നു...',
+        updateStaff: 'സ്റ്റാഫ് അപ്‌ഡേറ്റ് ചെയ്യുക',
+        saveStaff: 'സ്റ്റാഫ് സേവ് ചെയ്യുക',
+        shiftTimings: 'ഷിഫ്റ്റ് സമയം',
+        inTime: 'വന്ന സമയം',
+        inTimeTitle: 'വന്ന സമയം നൽകുക',
+        outTime: 'പോയ സമയം',
+        outTimeTitle: 'പോയ സമയം നൽകുക',
+        noteRemark: 'കുറിപ്പ് / കാരണം',
+        notePlaceholder: 'ഉദാ. 1 മണിക്കൂർ വൈകി / ഓവർടൈം...',
+        salaryType: 'ശമ്പള തരം',
+        daily: 'ദിവസേന',
+        monthly: 'മാസാന്തം',
+        advance: 'അഡ്വാൻസ്',
+        editStaff: 'സ്റ്റാഫ് എഡിറ്റ് ചെയ്യുക',
+        salarySlip: 'സാലറി സ്ലിപ്പ്',
+        masterPdfOptions: 'മാസ്റ്റർ PDF ഓപ്ഷനുകൾ',
+        salarySlipOptions: 'സാലറി സ്ലിപ്പ് ഓപ്ഷനുകൾ',
+        selectMonthForPdf: 'PDF നായി മാസം തിരഞ്ഞെടുക്കുക',
+        print: 'പ്രിന്റ്',
+        printFromViewer: 'ദയവായി PDF വ്യൂവറിൽ നിന്ന് പ്രിന്റ് ചെയ്യുക',
+        markedAllPresent: 'എല്ലാവരെയും ഹാജരായി രേഖപ്പെടുത്തി ✓',
+        compressingPhoto: 'ഫോട്ടോ കംപ്രസ് ചെയ്യുന്നു...',
+        photoReady: 'ഫോട്ടോ തയ്യാർ!',
+        photoCompressFailed: 'ഫോട്ടോ കംപ്രസ് ചെയ്യുന്നതിൽ പരാജയപ്പെട്ടു',
+        compressingAndSaving: 'കംപ്രസ് ചെയ്ത് സേവ് ചെയ്യുന്നു...',
+        photoUpdated: 'ഫോട്ടോ അപ്‌ഡേറ്റ് ചെയ്തു!',
+        photoUpdateFailed: 'ഫോട്ടോ അപ്‌ഡേറ്റ് ചെയ്യുന്നതിൽ പരാജയപ്പെട്ടു',
+        staffNameRequired: 'സ്റ്റാഫിന്റെ പേര് ആവശ്യമാണ്',
+        masterReportReady: 'മാസ്റ്റർ റിപ്പോർട്ട് തയ്യാർ!',
+        salarySlipReady: 'സാലറി സ്ലിപ്പ് തയ്യാർ!',
+        pdfSaveFailed: 'PDF സേവ് ചെയ്യുന്നതിൽ പരാജയപ്പെട്ടു',
+        edit: 'എഡിറ്റ്',
+        delete: 'നീക്കം ചെയ്യുക',
+        cancel: 'റദ്ദാക്കുക',
+        close: 'അടയ്ക്കുക',
+        view: 'കാണുക',
+        share: 'ഷെയർ',
+        download: 'ഡൗൺലോഡ്',
+        phone: 'ഫോൺ',
+        roles: {
+            Worker: 'തൊഴിലാളി',
+            Manager: 'മാനേജർ',
+            Accountant: 'അക്കൗണ്ടന്റ്',
+            Sales: 'സെയിൽസ്',
+            Cook: 'പാചകക്കാരൻ',
+            Driver: 'ഡ്രൈവർ',
+            Housekeeping: 'ഹൗസ് കീപ്പിംഗ്',
+            Security: 'സെക്യൂരിറ്റി',
+            Gardener: 'തോട്ടക്കാരൻ',
+            Helper: 'സഹായി',
+            Other: 'മറ്റുള്ളവ',
+        },
+    },
+    pa: {
+        staffTitle: 'BillGST ਸਟਾਫ਼',
+        attendanceManager: 'ਹਾਜ਼ਰੀ ਮੈਨੇਜਰ',
+        monthlyPdfTitle: 'ਮਾਸਿਕ ਹਾਜ਼ਰੀ PDF ਰਿਪੋਰਟ (ਡਾਊਨਲੋਡ / ਪ੍ਰਿੰਟ / ਸ਼ੇਅਰ)',
+        pdfReport: 'PDF ਰਿਪੋਰਟ',
+        searchNamePlaceholder: 'ਨਾਮ ਖੋਜੋ...',
+        addStaffMember: 'ਨਵਾਂ ਸਟਾਫ਼ ਜੋੜੋ',
+        editStaffMember: 'ਸਟਾਫ਼ ਵੇਰਵਾ ਬਦਲੋ',
+        addBtn: 'ਜੋੜੋ',
+        allPresent: 'ਸਾਰੇ ਹਾਜ਼ਰ',
+        present: 'ਹਾਜ਼ਰ',
+        absent: 'ਗੈਰ-ਹਾਜ਼ਰ',
+        halfDay: 'ਅੱਧਾ ਦਿਨ',
+        halfShort: 'ਅੱਧਾ',
+        leave: 'ਛੁੱਟੀ',
+        all: 'ਸਾਰੇ',
+        noStaffFound: 'ਕੋਈ ਸਟਾਫ਼ ਨਹੀਂ ਮਿਲਿਆ',
+        addNewStaff: 'ਨਵਾਂ ਸਟਾਫ਼ ਜੋੜੋ',
+        deletedBadge: 'ਹਟਾਇਆ ਗਿਆ',
+        editStaffDetails: 'ਸਟਾਫ਼ ਵੇਰਵਾ ਸੋਧੋ',
+        confirmDeleteStaff: '{name} ਨੂੰ ਮਿਟਾਉਣਾ ਹੈ?',
+        staffRemoved: 'ਸਟਾਫ਼ ਹਟਾ ਦਿੱਤਾ ਗਿਆ',
+        details: 'ਵੇਰਵੇ',
+        uploadStaffPhoto: 'ਸਟਾਫ਼ ਫੋਟੋ ਅੱਪਲੋਡ ਕਰੋ',
+        photo: 'ਫੋਟੋ',
+        fullName: 'ਪੂਰਾ ਨਾਮ',
+        namePlaceholder: 'ਜਿਵੇਂ ਦਿਲੀਪ ਕੁਮਾਰ',
+        phoneNumber: 'ਫ਼ੋਨ ਨੰਬਰ (ਮੋਬਾਈਲ)',
+        phonePlaceholder: 'ਜਿਵੇਂ 9876543210',
+        roleDesignation: 'ਅਹੁਦਾ / ਭੂਮਿਕਾ',
+        salaryCalcType: 'ਤਨਖਾਹ ਗਣਨਾ ਕਿਸਮ',
+        dailyWage: 'ਦਿਹਾੜੀ',
+        monthlySalary: 'ਮਾਸਿਕ ਤਨਖਾਹ',
+        dailyWageRate: 'ਦਿਹਾੜੀ ਦਰ (₹ / ਦਿਨ)',
+        dailyWagePlaceholder: 'ਜਿਵੇਂ 500',
+        monthlySalaryLabel: 'ਮਾਸਿਕ ਤਨਖਾਹ (₹ / ਮਹੀਨਾ)',
+        monthlySalaryPlaceholder: 'ਜਿਵੇਂ 15000',
+        advanceBalance: 'ਐਡਵਾਂਸ ਬਕਾਇਆ (₹)',
+        advancePlaceholder: 'ਜਿਵੇਂ 0',
+        saving: 'ਸੇਵ ਹੋ ਰਿਹਾ ਹੈ...',
+        updateStaff: 'ਸਟਾਫ਼ ਅੱਪਡੇਟ ਕਰੋ',
+        saveStaff: 'ਸਟਾਫ਼ ਸੇਵ ਕਰੋ',
+        shiftTimings: 'ਸ਼ਿਫਟ ਸਮਾਂ',
+        inTime: 'ਆਉਣ ਦਾ ਸਮਾਂ',
+        inTimeTitle: 'ਆਉਣ ਦਾ ਸਮਾਂ ਦਰਜ ਕਰੋ',
+        outTime: 'ਜਾਣ ਦਾ ਸਮਾਂ',
+        outTimeTitle: 'ਜਾਣ ਦਾ ਸਮਾਂ ਦਰਜ ਕਰੋ',
+        noteRemark: 'ਨੋਟ / ਕਾਰਨ',
+        notePlaceholder: 'ਜਿਵੇਂ 1 ਘੰਟਾ ਲੇਟ / ਓਵਰਟਾਈਮ...',
+        salaryType: 'ਤਨਖਾਹ ਕਿਸਮ',
+        daily: 'ਰੋਜ਼ਾਨਾ',
+        monthly: 'ਮਾਸਿਕ',
+        advance: 'ਐਡਵਾਂਸ',
+        editStaff: 'ਸਟਾਫ਼ ਸੋਧੋ',
+        salarySlip: 'ਤਨਖਾਹ ਸਲਿੱਪ',
+        masterPdfOptions: 'ਮਾਸਟਰ PDF ਵਿਕਲਪ',
+        salarySlipOptions: 'ਤਨਖਾਹ ਸਲਿੱਪ ਵਿਕਲਪ',
+        selectMonthForPdf: 'PDF ਲਈ ਮਹੀਨਾ ਚੁਣੋ',
+        print: 'ਪ੍ਰਿੰਟ',
+        printFromViewer: 'ਕਿਰਪਾ ਕਰਕੇ PDF ਵਿਊਅਰ ਤੋਂ ਪ੍ਰਿੰਟ ਕਰੋ',
+        markedAllPresent: 'ਸਾਰਿਆਂ ਨੂੰ ਹਾਜ਼ਰ ਮਾਰਕ ਕੀਤਾ ਗਿਆ ✓',
+        compressingPhoto: 'ਫੋਟੋ ਕੰਪ੍ਰੈਸ ਹੋ ਰਹੀ ਹੈ...',
+        photoReady: 'ਫੋਟੋ ਤਿਆਰ ਹੈ!',
+        photoCompressFailed: 'ਫੋਟੋ ਕੰਪ੍ਰੈਸ ਕਰਨ ਵਿੱਚ ਅਸਫਲ',
+        compressingAndSaving: 'ਕੰਪ੍ਰੈਸ ਅਤੇ ਸੇਵ ਹੋ ਰਿਹਾ ਹੈ...',
+        photoUpdated: 'ਫੋਟੋ ਅੱਪਡੇਟ ਹੋ ਗਈ!',
+        photoUpdateFailed: 'ਫੋਟੋ ਅੱਪਡੇਟ ਕਰਨ ਵਿੱਚ ਅਸਫਲ',
+        staffNameRequired: 'ਸਟਾਫ਼ ਦਾ ਨਾਮ ਲੋੜੀਂਦਾ ਹੈ',
+        masterReportReady: 'ਮਾਸਟਰ ਰਿਪੋਰਟ ਤਿਆਰ ਹੈ!',
+        salarySlipReady: 'ਤਨਖਾਹ ਸਲਿੱਪ ਤਿਆਰ ਹੈ!',
+        pdfSaveFailed: 'PDF ਸੇਵ ਕਰਨ ਵਿੱਚ ਅਸਫਲ',
+        edit: 'ਸੋਧੋ',
+        delete: 'ਮਿਟਾਓ',
+        cancel: 'ਰੱਦ ਕਰੋ',
+        close: 'ਬੰਦ ਕਰੋ',
+        view: 'ਦੇਖੋ',
+        share: 'ਸ਼ੇਅਰ ਕਰੋ',
+        download: 'ਡਾਊਨਲੋਡ',
+        phone: 'ਫ਼ੋਨ',
+        roles: {
+            Worker: 'ਵਰਕਰ',
+            Manager: 'ਮੈਨੇਜਰ',
+            Accountant: 'ਅਕਾਊਂਟੈਂਟ',
+            Sales: 'ਸੇਲਜ਼',
+            Cook: 'ਰਸੋਈਆ',
+            Driver: 'ਡਰਾਈਵਰ',
+            Housekeeping: 'ਹਾਊਸਕੀਪਿੰਗ',
+            Security: 'ਸੁਰੱਖਿਆ',
+            Gardener: 'ਮਾਲੀ',
+            Helper: 'ਮਦਦਗਾਰ',
+            Other: 'ਹੋਰ',
+        },
+    },
+};
 
 export default function SmartAttendance() {
     const router = useRouter();
     const { data: session } = useSession();
     const userRole = (session?.user as any)?.role || 'USER';
     const isOwnerOrAccountant = userRole === 'USER' || userRole === 'OWNER' || userRole === 'ADMIN' || userRole === 'ACCOUNTANT';
+    const settings = useStore((state) => state.settings);
+    const lang = settings?.language || 'en';
+    const t: any = translations[lang as keyof typeof translations] || translations.en;
+    const L = STAFF_I18N[lang] || STAFF_I18N.en;
+    const translateRole = (role: string) => {
+        if (role === 'All') return L.all;
+        return L.roles?.[role] || role;
+    };
     const staff = useStore((state) => state.staff);
     const attendance = useStore((state) => state.attendance);
     const businessProfile = useStore((state) => state.businessProfile);
@@ -186,7 +1141,7 @@ export default function SmartAttendance() {
                 }
             }
             await Promise.all(promises);
-            toast.success('Marked all as present ✓');
+            toast.success(L.markedAllPresent);
         } finally { setIsSaving(false); }
     };
 
@@ -231,13 +1186,13 @@ export default function SmartAttendance() {
         const file = e.target.files[0];
         if (!file) return;
         
-        const tid = toast.loading('Compressing photo...');
+        const tid = toast.loading(L.compressingPhoto);
         try {
             const compressedBase64 = await compressImage(file);
-            toast.success('Photo ready!', { id: tid });
+            toast.success(L.photoReady, { id: tid });
             setPendingPhoto(compressedBase64);
         } catch (err) {
-            toast.error('Failed to compress photo', { id: tid });
+            toast.error(L.photoCompressFailed, { id: tid });
         }
     };
 
@@ -248,18 +1203,18 @@ export default function SmartAttendance() {
             const file = e.target.files[0];
             if (!file) return;
             
-            const tid = toast.loading('Compressing and saving...');
+            const tid = toast.loading(L.compressingAndSaving);
             try {
                 const compressedBase64 = await compressImage(file);
                 const s = staff.find((x: any) => x.id === id);
                 if (s) {
                     await updateStaff(id, { ...s, photo: compressedBase64 });
-                    toast.success('Photo updated!', { id: tid });
+                    toast.success(L.photoUpdated, { id: tid });
                 } else {
                     toast.dismiss(tid);
                 }
             } catch (err) {
-                toast.error('Failed to update photo', { id: tid });
+                toast.error(L.photoUpdateFailed, { id: tid });
             }
         };
         inp.click();
@@ -292,7 +1247,7 @@ export default function SmartAttendance() {
     };
 
     const handleSaveStaff = async () => {
-        if (!newName.trim()) return toast.error('Staff ka naam daalna zaroori hai');
+        if (!newName.trim()) return toast.error(L.staffNameRequired);
         if (isSaving) return;
         setIsSaving(true);
         try {
@@ -331,15 +1286,16 @@ export default function SmartAttendance() {
     };
 
     const statusMeta = {
-        PRESENT: { color: "var(--present)", bg: "var(--present-bg)", label: "Present" },
-        ABSENT: { color: "var(--absent)", bg: "var(--absent-bg)", label: "Absent" },
-        HALF_DAY: { color: "var(--half)", bg: "var(--half-bg)", label: "Half Day" },
-        LEAVE: { color: "var(--leave)", bg: "var(--leave-bg)", label: "Leave" }
+        PRESENT: { color: "var(--present)", bg: "var(--present-bg)", label: L.present },
+        ABSENT: { color: "var(--absent)", bg: "var(--absent-bg)", label: L.absent },
+        HALF_DAY: { color: "var(--half)", bg: "var(--half-bg)", label: L.halfDay },
+        LEAVE: { color: "var(--leave)", bg: "var(--leave-bg)", label: L.leave }
     };
 
     const dObj = new Date(selectedDate);
-    const dayName = dObj.toLocaleDateString('en-US', { weekday: 'long' });
-    const dateLabel = dObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const dateLocale = DATE_LOCALES[lang] || 'en-GB';
+    const dayName = dObj.toLocaleDateString(dateLocale, { weekday: 'long' });
+    const dateLabel = dObj.toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' });
 
     // PDF Logics
     const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
@@ -444,8 +1400,8 @@ export default function SmartAttendance() {
             const base64Data = doc.output('datauristring').split(',')[1];
             
             await downloadAndShareFile(base64Data, filename, 'application/pdf', action);
-            if (action !== 'view') toast.success('Master Report Ready!');
-        } catch (err) { toast.error('Failed to save PDF'); }
+            if (action !== 'view') toast.success(L.masterReportReady);
+        } catch (err) { toast.error(L.pdfSaveFailed); }
     };
 
     const generateSalarySlipPDF = async (action: 'view' | 'share' | 'download' = 'view') => {
@@ -579,8 +1535,8 @@ export default function SmartAttendance() {
             const base64Data = doc.output('datauristring').split(',')[1];
             
             await downloadAndShareFile(base64Data, filename, 'application/pdf', action);
-            if (action !== 'view') toast.success('Salary Slip Ready!');
-        } catch (err) { toast.error('Failed to save PDF'); }
+            if (action !== 'view') toast.success(L.salarySlipReady);
+        } catch (err) { toast.error(L.pdfSaveFailed); }
     };
 
     if (!isClient) return null;
@@ -613,6 +1569,32 @@ export default function SmartAttendance() {
                   background:var(--bg); border-radius:36px;
                   box-shadow: 0 30px 60px rgba(45,30,110,0.18), 0 0 0 10px #1c1830;
                   overflow:hidden; position:relative;
+                }
+                @media(min-width:768px){
+                  .att-wrapper { padding: 24px 32px; }
+                  .phone {
+                    width: 100%;
+                    max-width: 1160px;
+                    border-radius: 20px;
+                    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+                    border: 1px solid var(--border);
+                  }
+                  .scroll {
+                    height: auto;
+                    min-height: calc(100vh - 100px);
+                    overflow-y: visible;
+                    padding-bottom: 90px;
+                  }
+                  .list {
+                    display: grid;
+                    grid-template-columns: repeat(2, 1fr);
+                    gap: 16px;
+                  }
+                }
+                @media(min-width:1150px){
+                  .list {
+                    grid-template-columns: repeat(3, 1fr);
+                  }
                 }
                 @media(max-width:600px){ 
                   .phone { width: 100%; border-radius: 0; box-shadow: none; min-height: 100vh; } 
@@ -951,13 +1933,13 @@ export default function SmartAttendance() {
                                 <div className="brand">
                                     <div className="brand-mark">BG</div>
                                     <div className="brand-text">
-                                        <div className="t1">BillGST Staff</div>
-                                        <div className="t2">Attendance Manager</div>
+                                        <div className="t1">{L.staffTitle}</div>
+                                        <div className="t2">{L.attendanceManager}</div>
                                     </div>
                                 </div>
                                 <button 
                                     className="header-report-btn" 
-                                    title="Monthly Attendance PDF Report (मासिक उपस्थिति रिपोर्ट डाउनलोड / प्रिंट / शेयर करें)" 
+                                    title={L.monthlyPdfTitle} 
                                     onClick={() => setPdfActionSheet({show: true, type: 'master'})}
                                 >
                                     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -966,7 +1948,7 @@ export default function SmartAttendance() {
                                         <line x1="16" y1="13" x2="8" y2="13"></line>
                                         <line x1="16" y1="17" x2="8" y2="17"></line>
                                     </svg>
-                                    <span>📄 PDF Report</span>
+                                    <span>📄 {L.pdfReport}</span>
                                 </button>
                             </div>
                             <div className="date-nav">
@@ -998,36 +1980,36 @@ export default function SmartAttendance() {
                                 <div className="search-row">
                                     <div className="search-box">
                                         <svg viewBox="0 0 24 24" width="16" height="16" stroke="var(--ink-soft)" strokeWidth="2.5" fill="none"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                                        <input type="text" placeholder="Search name..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
+                                        <input type="text" placeholder={L.searchNamePlaceholder} value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
                                     </div>
-                                    <button className="add-staff-quick-btn" onClick={openAddModal} title="Add Staff Member">
-                                        <span style={{ fontSize: '15px', fontWeight: 800 }}>+</span> Add
+                                    <button className="add-staff-quick-btn" onClick={openAddModal} title={L.addStaffMember}>
+                                        <span style={{ fontSize: '15px', fontWeight: 800 }}>+</span> {L.addBtn}
                                     </button>
                                     <button className="all-present-btn" onClick={markAllPresent}>
-                                        ✓ All Present
+                                        ✓ {L.allPresent}
                                     </button>
                                 </div>
                             </div>
 
                             <div className="stats-row">
                                 <div className={`stat present ${statusFilter === 'PRESENT' ? 'active' : ''}`} onClick={() => setStatusFilter(f => f === 'PRESENT' ? 'ALL' : 'PRESENT')}>
-                                    <div className="num">{todayStats.P}</div><div className="lbl">Present</div>
+                                    <div className="num">{todayStats.P}</div><div className="lbl">{L.present}</div>
                                 </div>
                                 <div className={`stat absent ${statusFilter === 'ABSENT' ? 'active' : ''}`} onClick={() => setStatusFilter(f => f === 'ABSENT' ? 'ALL' : 'ABSENT')}>
-                                    <div className="num">{todayStats.A}</div><div className="lbl">Absent</div>
+                                    <div className="num">{todayStats.A}</div><div className="lbl">{L.absent}</div>
                                 </div>
                                 <div className={`stat half ${statusFilter === 'HALF_DAY' ? 'active' : ''}`} onClick={() => setStatusFilter(f => f === 'HALF_DAY' ? 'ALL' : 'HALF_DAY')}>
-                                    <div className="num">{todayStats.H}</div><div className="lbl">Half Day</div>
+                                    <div className="num">{todayStats.H}</div><div className="lbl">{L.halfDay}</div>
                                 </div>
                                 <div className={`stat leave ${statusFilter === 'LEAVE' ? 'active' : ''}`} onClick={() => setStatusFilter(f => f === 'LEAVE' ? 'ALL' : 'LEAVE')}>
-                                    <div className="num">{todayStats.L}</div><div className="lbl">Leave</div>
+                                    <div className="num">{todayStats.L}</div><div className="lbl">{L.leave}</div>
                                 </div>
                             </div>
 
                             <div className="filters">
                                 {roles.map(r => (
                                     <div key={r} className={`chip ${r === currentFilter ? 'active' : ''}`} onClick={() => setCurrentFilter(r)}>
-                                        {r}
+                                        {translateRole(r)}
                                     </div>
                                 ))}
                             </div>
@@ -1035,7 +2017,7 @@ export default function SmartAttendance() {
                             <div className="list">
                                 {filteredStaff.length === 0 && (
                                     <div style={{textAlign:'center', color:'var(--ink-soft)', padding:'30px 0', fontSize:'13px', display:'flex', flexDirection:'column', alignItems:'center', gap:'12px'}}>
-                                        <div>Koi staff nahi mila</div>
+                                        <div>{L.noStaffFound}</div>
                                         <button 
                                             onClick={openAddModal}
                                             style={{
@@ -1050,7 +2032,7 @@ export default function SmartAttendance() {
                                                 boxShadow: '0 4px 12px rgba(91,61,245,0.25)'
                                             }}
                                         >
-                                            + Add New Staff
+                                            + {L.addNewStaff}
                                         </button>
                                     </div>
                                 )}
@@ -1082,9 +2064,9 @@ export default function SmartAttendance() {
                                                         <div>
                                                             <div className="staff-name">
                                                                 {s.name}
-                                                                {s.is_deleted && <span style={{fontSize:'11px', color:'var(--absent)', marginLeft:'6px', fontWeight:'bold'}}>(Deleted)</span>}
+                                                                {s.is_deleted && <span style={{fontSize:'11px', color:'var(--absent)', marginLeft:'6px', fontWeight:'bold'}}>({L.deletedBadge})</span>}
                                                             </div>
-                                                            <div className="staff-role">{s.role} {s.phone ? `• 📞 ${s.phone}` : ''}</div>
+                                                            <div className="staff-role">{translateRole(s.role || 'Worker')} {s.phone ? `• 📞 ${s.phone}` : ''}</div>
                                                         </div>
                                                         {meta && (
                                                             <div className="status-badge" style={{background: meta.bg, color: meta.color}}>
@@ -1096,29 +2078,29 @@ export default function SmartAttendance() {
                                             </div>
                                             <div className="action-grid" style={s.is_deleted ? { opacity: 0.5, pointerEvents: 'none' } : {}}>
                                                 <button className={`act-btn present ${status === 'PRESENT' ? 'on' : ''}`} onClick={() => handleSetAtt(s.id, 'PRESENT')}>
-                                                    <span style={{ fontSize: '13px' }}>✓</span><span>Present</span>
+                                                    <span style={{ fontSize: '13px' }}>✓</span><span>{L.present}</span>
                                                 </button>
                                                 <button className={`act-btn absent ${status === 'ABSENT' ? 'on' : ''}`} onClick={() => handleSetAtt(s.id, 'ABSENT')}>
-                                                    <span style={{ fontSize: '13px' }}>✕</span><span>Absent</span>
+                                                    <span style={{ fontSize: '13px' }}>✕</span><span>{L.absent}</span>
                                                 </button>
                                                 <button className={`act-btn half ${status === 'HALF_DAY' ? 'on' : ''}`} onClick={() => handleSetAtt(s.id, 'HALF_DAY')}>
-                                                    <span style={{ fontSize: '13px' }}>½</span><span>Half</span>
+                                                    <span style={{ fontSize: '13px' }}>½</span><span>{L.halfShort}</span>
                                                 </button>
                                                 <button className={`act-btn leave ${status === 'LEAVE' ? 'on' : ''}`} onClick={() => handleSetAtt(s.id, 'LEAVE')}>
-                                                    <span style={{ fontSize: '13px' }}>☂</span><span>Leave</span>
+                                                    <span style={{ fontSize: '13px' }}>☂</span><span>{L.leave}</span>
                                                 </button>
                                             </div>
                                             <div className="bottom-row">
-                                                <button className="edit-btn" onClick={() => openEditModal(s)} title="Edit Staff Details">✏️ Edit</button>
+                                                <button className="edit-btn" onClick={() => openEditModal(s)} title={L.editStaffDetails}>✏️ {t.edit || L.edit}</button>
                                                 {deleteStaff && !s.is_deleted && (
                                                     <button className="del-btn" onClick={async () => {
-                                                        if (window.confirm(`Delete ${s.name}?`)) {
+                                                        if (window.confirm(L.confirmDeleteStaff.replace('{name}', s.name))) {
                                                             await deleteStaff(s.id);
-                                                            toast.success('Staff removed');
+                                                            toast.success(L.staffRemoved);
                                                         }
-                                                    }}>🗑 Delete</button>
+                                                    }}>🗑 {t.delete || L.delete}</button>
                                                 )}
-                                                <button className="details-btn" onClick={() => { setSelectedStaff(s); setIsDetailOpen(true); }}>Details ↓</button>
+                                                <button className="details-btn" onClick={() => { setSelectedStaff(s); setIsDetailOpen(true); }}>{L.details} ↓</button>
                                             </div>
                                         </div>
                                     );
@@ -1128,7 +2110,7 @@ export default function SmartAttendance() {
                     </div>
 
                     {/* Fixed Floating Action Button (+) */}
-                    <button className="fab" onClick={openAddModal} title="Add Staff Member (+ नया स्टाफ जोड़ें)" aria-label="Add Staff">
+                    <button className="fab" onClick={openAddModal} title={L.addStaffMember} aria-label={L.addStaffMember}>
                         +
                     </button>
 
@@ -1138,45 +2120,45 @@ export default function SmartAttendance() {
                             <div className="modal-handle"></div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                                 <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700 }}>
-                                    {editingStaffId ? '✏️ Edit Staff Member' : '➕ Add Staff Member'}
+                                    {editingStaffId ? `✏️ ${L.editStaffMember}` : `➕ ${L.addStaffMember}`}
                                 </h3>
                                 <button onClick={() => setIsModalOpen(false)} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--ink-soft)', padding: '4px' }}>✕</button>
                             </div>
 
-                            <label className="photo-upload-zone" htmlFor="photoInputAdd" title="Upload staff photo">
-                                {pendingPhoto ? <img src={pendingPhoto} alt="Upload" /> : <span className="plus-icon">📷<br/><span style={{fontSize:'11px', fontWeight:600}}>Photo</span></span>}
+                            <label className="photo-upload-zone" htmlFor="photoInputAdd" title={L.uploadStaffPhoto}>
+                                {pendingPhoto ? <img src={pendingPhoto} alt={L.photo} /> : <span className="plus-icon">📷<br/><span style={{fontSize:'11px', fontWeight:600}}>{L.photo}</span></span>}
                             </label>
                             <input type="file" id="photoInputAdd" accept="image/*" style={{display:'none'}} onChange={handlePhotoUpload} />
                             
                             <div className="field">
-                                <label>Full Name *</label>
-                                <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="e.g. Dilip Kumar" />
+                                <label>{L.fullName} *</label>
+                                <input value={newName} onChange={e => setNewName(e.target.value)} placeholder={L.namePlaceholder} />
                             </div>
 
                             <div className="field">
-                                <label>Phone Number (Mobile)</label>
-                                <input type="tel" value={newPhone} onChange={e => setNewPhone(e.target.value)} placeholder="e.g. 9876543210" />
+                                <label>{L.phoneNumber}</label>
+                                <input type="tel" value={newPhone} onChange={e => setNewPhone(e.target.value)} placeholder={L.phonePlaceholder} />
                             </div>
 
                             <div className="field">
-                                <label>Role / Designation</label>
+                                <label>{L.roleDesignation}</label>
                                 <select value={newRole} onChange={e => setNewRole(e.target.value)}>
-                                    <option value="Worker">Worker</option>
-                                    <option value="Manager">Manager</option>
-                                    <option value="Accountant">Accountant</option>
-                                    <option value="Sales">Sales</option>
-                                    <option value="Cook">Cook</option>
-                                    <option value="Driver">Driver</option>
-                                    <option value="Housekeeping">Housekeeping</option>
-                                    <option value="Security">Security</option>
-                                    <option value="Gardener">Gardener</option>
-                                    <option value="Helper">Helper</option>
-                                    <option value="Other">Other</option>
+                                    <option value="Worker">{L.roles.Worker}</option>
+                                    <option value="Manager">{L.roles.Manager}</option>
+                                    <option value="Accountant">{L.roles.Accountant}</option>
+                                    <option value="Sales">{L.roles.Sales}</option>
+                                    <option value="Cook">{L.roles.Cook}</option>
+                                    <option value="Driver">{L.roles.Driver}</option>
+                                    <option value="Housekeeping">{L.roles.Housekeeping}</option>
+                                    <option value="Security">{L.roles.Security}</option>
+                                    <option value="Gardener">{L.roles.Gardener}</option>
+                                    <option value="Helper">{L.roles.Helper}</option>
+                                    <option value="Other">{L.roles.Other}</option>
                                 </select>
                             </div>
 
                             <div className="field">
-                                <label>Salary Calculation Type</label>
+                                <label>{L.salaryCalcType}</label>
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '4px' }}>
                                     <button 
                                         type="button"
@@ -1196,7 +2178,7 @@ export default function SmartAttendance() {
                                             gap: '4px'
                                         }}
                                     >
-                                        📅 Daily Wage
+                                        📅 {L.dailyWage}
                                     </button>
                                     <button 
                                         type="button"
@@ -1216,47 +2198,47 @@ export default function SmartAttendance() {
                                             gap: '4px'
                                         }}
                                     >
-                                        🗓️ Monthly Salary
+                                        🗓️ {L.monthlySalary}
                                     </button>
                                 </div>
                             </div>
 
                             {newSalaryType === 'daily' ? (
                                 <div className="field">
-                                    <label>Daily Wage Rate (₹ / Day)</label>
+                                    <label>{L.dailyWageRate}</label>
                                     <input 
                                         type="number" 
                                         value={newDailyWage} 
                                         onChange={e => setNewDailyWage(e.target.value)} 
-                                        placeholder="e.g. 500" 
+                                        placeholder={L.dailyWagePlaceholder} 
                                     />
                                 </div>
                             ) : (
                                 <div className="field">
-                                    <label>Monthly Salary (₹ / Month)</label>
+                                    <label>{L.monthlySalaryLabel}</label>
                                     <input 
                                         type="number" 
                                         value={newMonthlySalary} 
                                         onChange={e => setNewMonthlySalary(e.target.value)} 
-                                        placeholder="e.g. 15000" 
+                                        placeholder={L.monthlySalaryPlaceholder} 
                                     />
                                 </div>
                             )}
 
                             <div className="field">
-                                <label>Advance Balance (₹)</label>
+                                <label>{L.advanceBalance}</label>
                                 <input 
                                     type="number" 
                                     value={newAdvance} 
                                     onChange={e => setNewAdvance(e.target.value)} 
-                                    placeholder="e.g. 0" 
+                                    placeholder={L.advancePlaceholder} 
                                 />
                             </div>
 
                             <div className="modal-actions">
-                                <button className="btn-secondary" onClick={() => setIsModalOpen(false)}>Cancel</button>
+                                <button className="btn-secondary" onClick={() => setIsModalOpen(false)}>{t.cancel || L.cancel}</button>
                                 <button className="btn-primary" onClick={handleSaveStaff} disabled={isSaving}>
-                                    {isSaving ? 'Saving...' : editingStaffId ? '✓ Update Staff' : '✓ Save Staff'}
+                                    {isSaving ? L.saving : editingStaffId ? `✓ ${L.updateStaff}` : `✓ ${L.saveStaff}`}
                                 </button>
                             </div>
                         </div>
@@ -1280,7 +2262,7 @@ export default function SmartAttendance() {
                                             </div>
                                             <div>
                                                 <div style={{fontWeight:600, fontSize:'16px'}}>{selectedStaff.name}</div>
-                                                <div style={{fontSize:'12px', color:'var(--ink-soft)'}}>{selectedStaff.role} {selectedStaff.phone ? `• 📞 ${selectedStaff.phone}` : ''}</div>
+                                                <div style={{fontSize:'12px', color:'var(--ink-soft)'}}>{translateRole(selectedStaff.role || 'Worker')} {selectedStaff.phone ? `• 📞 ${selectedStaff.phone}` : ''}</div>
                                             </div>
                                         </div>
                                         <button 
@@ -1302,7 +2284,7 @@ export default function SmartAttendance() {
                                                 openEditModal(selectedStaff);
                                             }}
                                         >
-                                            ✏️ Edit
+                                            ✏️ {t.edit || L.edit}
                                         </button>
                                     </div>
                                     
@@ -1310,10 +2292,10 @@ export default function SmartAttendance() {
                                         <div className="time-card-box">
                                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                                                 <span style={{ fontSize: '12px', fontWeight: 700, color: '#4338CA', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                                                    ⏰ उपस्थिति समय (Shift Timings)
+                                                    ⏰ {L.shiftTimings}
                                                 </span>
                                                 <span style={{ fontSize: '10.5px', background: sStatus === 'PRESENT' ? '#DCFCE7' : '#FEF3C7', color: sStatus === 'PRESENT' ? '#166534' : '#92400E', padding: '3px 8px', borderRadius: '12px', fontWeight: 700 }}>
-                                                    {sStatus === 'PRESENT' ? '✓ Present' : '½ Half Day'}
+                                                    {sStatus === 'PRESENT' ? `✓ ${L.present}` : `½ ${L.halfDay}`}
                                                 </span>
                                             </div>
                                             
@@ -1321,28 +2303,28 @@ export default function SmartAttendance() {
                                                 {/* IN TIME - Distinct Green Box */}
                                                 <div className="time-box-in">
                                                     <label style={{ fontSize: '11px', fontWeight: 800, color: '#15803D', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                        🟢 IN TIME (आने का समय)
+                                                        🟢 {L.inTime}
                                                     </label>
                                                     <input 
                                                         type="time" 
                                                         className="time-input-field"
                                                         value={sRecord?.in_time || ''} 
                                                         onChange={(e) => handleSetAtt(selectedStaff.id, sStatus, e.target.value, undefined, undefined)} 
-                                                        title="Staff In Time (आने का समय दर्ज करें)"
+                                                        title={L.inTimeTitle}
                                                     />
                                                 </div>
 
                                                 {/* OUT TIME - Distinct Red/Coral Box */}
                                                 <div className="time-box-out">
                                                     <label style={{ fontSize: '11px', fontWeight: 800, color: '#B91C1C', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                        🔴 OUT TIME (जाने का समय)
+                                                        🔴 {L.outTime}
                                                     </label>
                                                     <input 
                                                         type="time" 
                                                         className="time-input-field"
                                                         value={sRecord?.out_time || ''} 
                                                         onChange={(e) => handleSetAtt(selectedStaff.id, sStatus, undefined, e.target.value, undefined)} 
-                                                        title="Staff Out Time (जाने का समय दर्ज करें)"
+                                                        title={L.outTimeTitle}
                                                     />
                                                 </div>
                                             </div>
@@ -1350,12 +2332,12 @@ export default function SmartAttendance() {
                                             {/* Note / Remark Box */}
                                             <div className="note-box-field">
                                                 <label style={{ fontSize: '10.5px', fontWeight: 700, color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                    📝 Note / Remark (टिप्पणी या कारण)
+                                                    📝 {L.noteRemark}
                                                 </label>
                                                 <input 
                                                     type="text" 
                                                     className="note-input"
-                                                    placeholder="e.g. 1 ghanta late / overtime..." 
+                                                    placeholder={L.notePlaceholder} 
                                                     defaultValue={sRecord?.note || ''} 
                                                     onBlur={(e) => { if(e.target.value !== sRecord?.note) handleSetAtt(selectedStaff.id, sStatus, undefined, undefined, e.target.value) }} 
                                                 />
@@ -1365,26 +2347,26 @@ export default function SmartAttendance() {
 
                                     <div style={{background:'var(--card)', border:'1px solid var(--line)', borderRadius:'12px', padding:'12px', marginBottom:'16px'}}>
                                         <div style={{display:'flex', justifyContent:'space-between', marginBottom:'8px'}}>
-                                            <span style={{fontSize:'12px', color:'var(--ink-soft)'}}>Salary Type</span>
-                                            <span style={{fontWeight:600, textTransform: 'capitalize'}}>{selectedStaff.salary_type || 'Daily'}</span>
+                                            <span style={{fontSize:'12px', color:'var(--ink-soft)'}}>{L.salaryType}</span>
+                                            <span style={{fontWeight:600}}>{selectedStaff.salary_type === 'monthly' ? L.monthly : L.daily}</span>
                                         </div>
                                         <div style={{display:'flex', justifyContent:'space-between', marginBottom:'8px'}}>
-                                            <span style={{fontSize:'12px', color:'var(--ink-soft)'}}>{selectedStaff.salary_type === 'monthly' ? 'Monthly Salary' : 'Daily Wage'}</span>
+                                            <span style={{fontSize:'12px', color:'var(--ink-soft)'}}>{selectedStaff.salary_type === 'monthly' ? L.monthlySalary : L.dailyWage}</span>
                                             <span style={{fontWeight:600}}>₹{selectedStaff.salary_type === 'monthly' ? (selectedStaff.monthly_salary || 0) : (selectedStaff.daily_wage || 0)}</span>
                                         </div>
                                         <div style={{display:'flex', justifyContent:'space-between', marginBottom: selectedStaff.phone ? '8px' : '0'}}>
-                                            <span style={{fontSize:'12px', color:'var(--ink-soft)'}}>Advance</span>
+                                            <span style={{fontSize:'12px', color:'var(--ink-soft)'}}>{L.advance}</span>
                                             <span style={{fontWeight:600, color:'var(--half)'}}>₹{selectedStaff.advance || 0}</span>
                                         </div>
                                         {selectedStaff.phone && (
                                             <div style={{display:'flex', justifyContent:'space-between'}}>
-                                                <span style={{fontSize:'12px', color:'var(--ink-soft)'}}>Phone</span>
+                                                <span style={{fontSize:'12px', color:'var(--ink-soft)'}}>{t.phone || L.phone}</span>
                                                 <span style={{fontWeight:600}}>{selectedStaff.phone}</span>
                                             </div>
                                         )}
                                     </div>
                                     <div className="modal-actions">
-                                        <button className="btn-secondary" onClick={() => setIsDetailOpen(false)}>Close</button>
+                                        <button className="btn-secondary" onClick={() => setIsDetailOpen(false)}>{t.close || L.close}</button>
                                         <button 
                                             className="btn-secondary" 
                                             style={{ background: '#F0EBFF', color: 'var(--primary)', borderColor: '#D6C7FF' }}
@@ -1393,9 +2375,9 @@ export default function SmartAttendance() {
                                                 openEditModal(selectedStaff);
                                             }}
                                         >
-                                            ✏️ Edit Staff
+                                            ✏️ {L.editStaff}
                                         </button>
-                                        <button className="btn-primary" onClick={() => { setIsDetailOpen(false); setPdfActionSheet({ show: true, type: 'salary' }); }}>📄 Salary Slip</button>
+                                        <button className="btn-primary" onClick={() => { setIsDetailOpen(false); setPdfActionSheet({ show: true, type: 'salary' }); }}>📄 {L.salarySlip}</button>
                                     </div>
                                 </>
                             )})()}
@@ -1408,13 +2390,13 @@ export default function SmartAttendance() {
                             <div className="modal-handle"></div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
                                 <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, textAlign: 'center', flex: 1 }}>
-                                    {pdfActionSheet.type === 'master' ? '📊 Master PDF Options' : '📄 Salary Slip Options'}
+                                    {pdfActionSheet.type === 'master' ? `📊 ${L.masterPdfOptions}` : `📄 ${L.salarySlipOptions}`}
                                 </h3>
                                 <button onClick={() => setPdfActionSheet({...pdfActionSheet, show: false})} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--ink-soft)', padding: '4px' }}>✕</button>
                             </div>
 
                             <div className="field">
-                                <label style={{textAlign:'center', display:'block', fontWeight: 600, color: 'var(--ink-soft)'}}>Select Month for PDF</label>
+                                <label style={{textAlign:'center', display:'block', fontWeight: 600, color: 'var(--ink-soft)'}}>{L.selectMonthForPdf}</label>
                                 <input 
                                     type="month" 
                                     value={`${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}`}
@@ -1432,19 +2414,19 @@ export default function SmartAttendance() {
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '18px', marginBottom: '14px' }}>
                                 <button className="btn-secondary" style={{display:'flex', alignItems:'center', justifyContent:'center', gap:'8px', padding: '13px', fontSize: '14px', borderRadius: '14px'}} onClick={() => { setPdfActionSheet({...pdfActionSheet, show: false}); pdfActionSheet.type === 'master' ? generateMasterReportPDF('view') : generateSalarySlipPDF('view'); }}>
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="18" height="18"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                                    View
+                                    {t.view || L.view}
                                 </button>
                                 <button className="btn-primary" style={{display:'flex', alignItems:'center', justifyContent:'center', gap:'8px', padding: '13px', fontSize: '14px', borderRadius: '14px'}} onClick={() => { setPdfActionSheet({...pdfActionSheet, show: false}); pdfActionSheet.type === 'master' ? generateMasterReportPDF('share') : generateSalarySlipPDF('share'); }}>
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="18" height="18"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" /></svg>
-                                    Share
+                                    {t.share || L.share}
                                 </button>
                                 <button className="btn-secondary" style={{display:'flex', alignItems:'center', justifyContent:'center', gap:'8px', padding: '13px', fontSize: '14px', borderRadius: '14px'}} onClick={() => { setPdfActionSheet({...pdfActionSheet, show: false}); pdfActionSheet.type === 'master' ? generateMasterReportPDF('download') : generateSalarySlipPDF('download'); }}>
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="18" height="18"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg>
-                                    Download
+                                    {t.download || L.download}
                                 </button>
-                                <button className="btn-secondary" style={{display:'flex', alignItems:'center', justifyContent:'center', gap:'8px', color:'#ef4444', borderColor:'#ef4444', padding: '13px', fontSize: '14px', borderRadius: '14px'}} onClick={() => { setPdfActionSheet({...pdfActionSheet, show: false}); pdfActionSheet.type === 'master' ? generateMasterReportPDF('view') : generateSalarySlipPDF('view'); toast('Please print from the PDF viewer', { icon: '🖨️' }); }}>
+                                <button className="btn-secondary" style={{display:'flex', alignItems:'center', justifyContent:'center', gap:'8px', color:'#ef4444', borderColor:'#ef4444', padding: '13px', fontSize: '14px', borderRadius: '14px'}} onClick={() => { setPdfActionSheet({...pdfActionSheet, show: false}); pdfActionSheet.type === 'master' ? generateMasterReportPDF('view') : generateSalarySlipPDF('view'); toast(L.printFromViewer, { icon: '🖨️' }); }}>
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" width="18" height="18"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
-                                    Print
+                                    {L.print}
                                 </button>
                             </div>
                         </div>

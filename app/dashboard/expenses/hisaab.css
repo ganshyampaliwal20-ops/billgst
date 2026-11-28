@@ -24,23 +24,6 @@
   --shadow: 0 1px 4px rgba(0, 0, 0, 0.07), 0 4px 16px rgba(0, 0, 0, 0.04);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f172a;
-    --bg2: #1e293b;
-    --white: #1e293b;
-    --ink: #f8fafc;
-    --ink2: #f1f5f9;
-    --ink3: #cbd5e1;
-    --ink4: #94a3b8;
-    --text: #f8fafc;
-    --text2: #f1f5f9;
-    --text3: #cbd5e1;
-    --border: #334155;
-    --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-  }
-}
-
 *,
 *::before,
 *::after {

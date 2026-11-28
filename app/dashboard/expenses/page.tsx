@@ -25,11 +25,11 @@ export default function ExpensesWrapper() {
           position: relative;
           display: grid;
           grid-template-columns: 1fr 1fr;
-          background: #ffffff;
+          background: #f8fafc;
           border: 1.5px solid #e2e8f0;
           border-radius: 12px;
           padding: 4px;
-          box-shadow: inset 0 1px 2px rgba(255,255,255,0.04), 0 4px 12px rgba(10,6,35,0.3);
+          box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
         }
         .expense-toggle .thumb {
           position: absolute;
@@ -39,7 +39,7 @@ export default function ExpensesWrapper() {
           width: calc(50% - 4px);
           border-radius: 8px;
           background: #0f172a;
-          box-shadow: 0 2px 8px rgba(109,63,242,0.4), inset 0 0 0 1px rgba(255,255,255,0.06);
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
           transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
           z-index: 0;
         }
@@ -58,9 +58,9 @@ export default function ExpensesWrapper() {
           border: none;
           cursor: pointer;
           font-size: 13px;
-          font-weight: 500;
-          letter-spacing: 0.3px;
-          color: #a9a3d1;
+          font-weight: 600;
+          letter-spacing: 0.2px;
+          color: #475569;
           border-radius: 8px;
           transition: color 0.3s ease;
           font-family: inherit;

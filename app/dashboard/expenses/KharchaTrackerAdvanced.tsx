@@ -3,75 +3,1091 @@ import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
 import { useStore } from "@/lib/store";
+import { translations } from "@/lib/translations";
 import { LOGO_B64 } from "@/lib/logo-b64";
 
-const LOCAL_TRANS: any = {
+const LOCAL_I18N: Record<string, any> = {
   en: {
+    presetToday: "Today",
+    presetThisWeek: "This Week",
+    presetThisMonth: "This Month",
+    presetThisYear: "This Year",
+    presetCustom: "Custom",
+    startDate: "Start Date",
+    endDate: "End Date",
+    incomeCardTitle: "This month's income / salary",
+    incomeStat: "Income",
+    expenseStat: "Expense",
+    savingsStat: "Savings",
+    spentPctSuffix: "% spent",
+    savedPctSuffix: "% saved",
+    incomeSourcePlaceholder: "Note / Source (e.g. Salary, Rent)",
+    enterAmountPlaceholder: "₹ Enter amount",
+    addIncomeBtn: "+ Add Income",
     incomeLabel: "Income / Salary",
-    addIncome: "Add Income",
-    sourcePlaceholder: "Note / Source (e.g. Salary, Rent)",
+    initialBalance: "Initial Balance",
+    grouped: "Grouped",
+    delete: "Delete",
+    showLess: "Show Less",
+    viewAll: "More (View All)",
+    confirmDeleteAllIncome: 'Are you sure you want to delete all ({count}) entries for "{source}"?',
     addExpenseTitle: "Add New Expense",
-    categoryPlaceholder: "Category",
+    categoryInputPlaceholder: "Type or select category",
     amountPlaceholder: "₹ Amount",
-    addExpenseBtn: "Add Expense",
+    addExpenseBtn: "+ Add Expense",
+    expenseListTitle: "Expenses for selected dates",
+    noExpensesYet: "No expenses added yet.",
+    confirmDeleteAllExpense: 'Are you sure you want to delete all ({count}) entries for "{category}"?',
+    budgetOverMsg: "{category} budget exceeded! ({spent} / {limit})",
+    budgetNearMsg: "Reached 80% of {category} budget.",
     fixedExpenseTitle: "Fixed Monthly Expenses",
     fixedExpenseSub: "Set fixed expenses like shop rent, electricity bill once, they will be added automatically every month",
+    fixedNamePlaceholder: "Name (e.g., Shop Rent)",
     addFixedBtn: "+ Add Fixed Expense",
+    remove: "Remove",
+    applyFixedBtn: "Add all fixed expenses to this month",
+    chartTitle: "📊 Expense Chart",
+    chartSub: "Your expenses and savings in chart",
+    daily: "Daily",
+    weekly: "Weekly",
+    monthly: "Monthly",
+    yearly: "Yearly",
+    noChartData: "No data for selected filter",
+    legendExpense: "Expense",
+    legendSavings: "Savings",
+    tooltipExpense: "Expense",
+    tooltipSavings: "Savings",
     donutTitle: "Where is the money going?",
+    totalExpense: "Total Expense",
     aiTitle: "✨ AI Suggestions",
     aiSubtitle: "Where you are spending more, where to cut down",
     aiMore: "📈 Spending most here",
     aiLess: "📉 Can save by reducing here",
+    aiShareLine: "{expensePct}% of total expenses · {incomePct}% of income",
+    aiCanSaveBadge: "~{amount} can be saved",
+    aiAdvicePrefix: "Currently taking",
+    aiAdviceMid: "of income; ideal range is ~",
+    aiAdviceSuffix: ". Keep tracking this category.",
     goalTitle: "Savings Goal",
+    goalPlaceholder: "How much to save this month",
+    setGoalBtn: "Set Goal",
+    savedSoFar: "Saved so far:",
+    goalLabel: "Goal:",
+    goalAchieved: "🎉 Congratulations! Goal achieved",
     monthlyComp: "Monthly Comparison",
-    chartTitle: "📊 Expense Chart",
-    chartSub: "Your expenses and savings in chart",
+    savingStreakLabel: "Saving Streak (months)",
+    diffLastMonthLabel: "Difference from Last Month",
+    lastMonthExpenseLabel: "Last month's expense",
+    spentLessMsg: "✅ This month you spent {amount} less than last month — great going!",
+    spentMoreMsg: "⚠️ This month you spent {amount} more than last month.",
     budgetTitle: "🔔 Budget Alert",
+    budgetSub: "Set budget for category, get warned at 80%",
+    categoryPlaceholder: "Category",
+    budgetPlaceholder: "₹ Budget",
+    setBudgetBtn: "Set Budget",
     yearlyProjTitle: "Yearly Projection",
+    yearlyProjSub: "At this rate, you can save this much in a year",
+    yearlyProjTip: "{amount} — with this much, you can complete a new investment or a big savings goal!",
     achievementsTitle: "Achievements",
+    achFirst: "First Entry",
+    achFive: "5 Entries",
+    achCats: "3+ Categories",
+    achStreak: "Savings Streak",
+    achGoal: "Goal Hit",
+    achSmart: "Smart Saver",
     heatmapTitle: "📅 Day-wise Expense",
-    expenseListTitle: "Expenses for selected dates",
+    low: "Low",
+    high: "High",
+    expensesForDate: "Expenses for {date}:",
+    noExpenseOnDate: "No expenses on this date.",
     reportTitle: "📄 Download Report or Share",
     reportSub: "Full month's account in PDF/Excel report or WhatsApp",
-    remove: "Remove",
-    delete: "Delete"
+    excel: "Excel",
+    pdf: "PDF",
+    share: "Share",
+    pdfTitle: "Personal Expenses",
+    pdfClose: "⬅ Go Back / Close",
+    pdfCategory: "Category",
+    pdfAmount: "Amount",
+    pdfDate: "Date",
+    pdfFooter: "Created for free using",
+    waTitle: "Kharcha Tracker",
+    waAchieved: "achieved",
+    waSentVia: "Sent via Billgst Kharcha Tracker",
   },
   hi: {
-    incomeLabel: "Income / Salary",
-    addIncome: "Add",
-    sourcePlaceholder: "Note / Kaha se aaya?",
-    addExpenseTitle: "Naya kharcha jode",
-    categoryPlaceholder: "Category",
-    amountPlaceholder: "₹ Amount",
-    addExpenseBtn: "Add",
-    fixedExpenseTitle: "🔁 Fixed mahine ke kharche",
-    fixedExpenseSub: "Dukaan ka kiraya, room rent aadi fixed kharche set karein, ye har mahine khud add ho jayenge",
-    addFixedBtn: "+ Add Fixed Kharcha",
-    donutTitle: "Paisa kahan ja raha hai",
-    aiTitle: "✨ AI Suggestions",
-    aiSubtitle: "Aap kahan zyada kharch kar rahe hain, kahan bacha sakte hain",
-    aiMore: "📈 Sabse zyada kharcha yahan",
-    aiLess: "📉 Yahan kam karke bacha sakte hain",
-    goalTitle: "Savings goal",
-    monthlyComp: "Monthly comparison",
-    chartTitle: "📊 Kharcha chart",
-    chartSub: "Aapka kharcha aur bachat (Savings) candle chart mein",
-    budgetTitle: "🔔 Budget alert",
-    yearlyProjTitle: "Yearly projection (Is saal ki total bachat)",
-    achievementsTitle: "Achievements",
-    heatmapTitle: "📅 Din ke hisaab se kharcha",
-    expenseListTitle: "Chuni gayi tareekhon ke kharche",
-    reportTitle: "📄 Report share aur download karein",
-    reportSub: "Poore mahine ka hisaab (Excel/PDF) ya WhatsApp par bhejein",
-    remove: "Remove",
-    delete: "Delete"
-  }
+    presetToday: "आज",
+    presetThisWeek: "इस सप्ताह",
+    presetThisMonth: "इस महीने",
+    presetThisYear: "इस वर्ष",
+    presetCustom: "कस्टम",
+    startDate: "प्रारंभ तिथि",
+    endDate: "अंतिम तिथि",
+    incomeCardTitle: "इस महीने की आय / वेतन",
+    incomeStat: "आय",
+    expenseStat: "खर्च",
+    savingsStat: "बचत",
+    spentPctSuffix: "% खर्च हुआ",
+    savedPctSuffix: "% बचा",
+    incomeSourcePlaceholder: "नोट / स्रोत (जैसे वेतन, किराया)",
+    enterAmountPlaceholder: "₹ राशि दर्ज करें",
+    addIncomeBtn: "+ आय जोड़ें",
+    incomeLabel: "आय / वेतन",
+    initialBalance: "प्रारंभिक शेष",
+    grouped: "समूहीकृत",
+    delete: "हटाएं",
+    showLess: "कम दिखाएं",
+    viewAll: "और देखें (सभी)",
+    confirmDeleteAllIncome: 'क्या आप वाकई "{source}" की सभी ({count}) प्रविष्टियाँ हटाना चाहते हैं?',
+    addExpenseTitle: "नया खर्च जोड़ें",
+    categoryInputPlaceholder: "श्रेणी लिखें या चुनें",
+    amountPlaceholder: "₹ राशि",
+    addExpenseBtn: "+ खर्च जोड़ें",
+    expenseListTitle: "चुनी गई तिथियों के खर्च",
+    noExpensesYet: "अभी कोई खर्च नहीं जोड़ा गया है।",
+    confirmDeleteAllExpense: 'क्या आप वाकई "{category}" की सभी ({count}) प्रविष्टियाँ हटाना चाहते हैं?',
+    budgetOverMsg: "{category} का बजट पार हो गया! ({spent} / {limit})",
+    budgetNearMsg: "{category} के बजट का 80% पूरा हो गया है।",
+    fixedExpenseTitle: "🔁 निश्चित मासिक खर्च",
+    fixedExpenseSub: "दुकान का किराया, बिजली बिल आदि निश्चित खर्च एक बार सेट करें, ये हर महीने अपने आप जुड़ जाएंगे",
+    fixedNamePlaceholder: "नाम (जैसे दुकान का किराया)",
+    addFixedBtn: "+ निश्चित खर्च जोड़ें",
+    remove: "हटाएं",
+    applyFixedBtn: "इस महीने के सभी निश्चित खर्च जोड़ें",
+    chartTitle: "📊 खर्च चार्ट",
+    chartSub: "आपका खर्च और बचत चार्ट में",
+    daily: "दैनिक",
+    weekly: "साप्ताहिक",
+    monthly: "मासिक",
+    yearly: "वार्षिक",
+    noChartData: "चयनित फ़िल्टर के लिए कोई डेटा नहीं",
+    legendExpense: "खर्च",
+    legendSavings: "बचत",
+    tooltipExpense: "खर्च",
+    tooltipSavings: "बचत",
+    donutTitle: "पैसा कहाँ जा रहा है?",
+    totalExpense: "कुल खर्च",
+    aiTitle: "✨ AI सुझाव",
+    aiSubtitle: "आप कहाँ अधिक खर्च कर रहे हैं, कहाँ कम कर सकते हैं",
+    aiMore: "📈 यहाँ सबसे अधिक खर्च",
+    aiLess: "📉 यहाँ कम करके बचत कर सकते हैं",
+    aiShareLine: "कुल खर्च का {expensePct}% · आय का {incomePct}%",
+    aiCanSaveBadge: "~{amount} की बचत संभव",
+    aiAdvicePrefix: "अभी आय का",
+    aiAdviceMid: "जा रहा है, आदर्श सीमा ~",
+    aiAdviceSuffix: " तक है। इस श्रेणी के खर्च पर नज़र रखें।",
+    goalTitle: "बचत लक्ष्य",
+    goalPlaceholder: "इस महीने कितनी बचत करनी है",
+    setGoalBtn: "लक्ष्य सेट करें",
+    savedSoFar: "अब तक बचत:",
+    goalLabel: "लक्ष्य:",
+    goalAchieved: "🎉 बधाई हो! लक्ष्य पूरा हो गया",
+    monthlyComp: "मासिक तुलना",
+    savingStreakLabel: "बचत स्ट्रीक (महीने)",
+    diffLastMonthLabel: "पिछले महीने से अंतर",
+    lastMonthExpenseLabel: "पिछले महीने का खर्च",
+    spentLessMsg: "✅ इस महीने आपने पिछले महीने से {amount} कम खर्च किया — बहुत बढ़िया!",
+    spentMoreMsg: "⚠️ इस महीने आपने पिछले महीने से {amount} अधिक खर्च किया।",
+    budgetTitle: "🔔 बजट अलर्ट",
+    budgetSub: "श्रेणी के लिए बजट सेट करें, 80% पर चेतावनी पाएं",
+    categoryPlaceholder: "श्रेणी",
+    budgetPlaceholder: "₹ बजट",
+    setBudgetBtn: "बजट सेट करें",
+    yearlyProjTitle: "वार्षिक अनुमान",
+    yearlyProjSub: "इस दर से आप एक साल में इतनी बचत कर सकते हैं",
+    yearlyProjTip: "{amount} — इतने में आप नया निवेश या बड़ा बचत लक्ष्य पूरा कर सकते हैं!",
+    achievementsTitle: "उपलब्धियाँ",
+    achFirst: "पहली प्रविष्टि",
+    achFive: "5 प्रविष्टियाँ",
+    achCats: "3+ श्रेणियाँ",
+    achStreak: "बचत स्ट्रीक",
+    achGoal: "लक्ष्य पूरा",
+    achSmart: "स्मार्ट सेवर",
+    heatmapTitle: "📅 दिन के अनुसार खर्च",
+    low: "कम",
+    high: "अधिक",
+    expensesForDate: "{date} के खर्च:",
+    noExpenseOnDate: "इस तारीख को कोई खर्च नहीं।",
+    reportTitle: "📄 रिपोर्ट डाउनलोड या शेयर करें",
+    reportSub: "पूरे महीने का हिसाब PDF/Excel रिपोर्ट या WhatsApp पर",
+    excel: "एक्सेल",
+    pdf: "PDF",
+    share: "शेयर",
+    pdfTitle: "व्यक्तिगत खर्च",
+    pdfClose: "⬅ वापस जाएं / बंद करें",
+    pdfCategory: "श्रेणी",
+    pdfAmount: "राशि",
+    pdfDate: "तिथि",
+    pdfFooter: "मुफ़्त में बनाया गया",
+    waTitle: "खर्च ट्रैकर",
+    waAchieved: "पूरा हुआ",
+    waSentVia: "Billgst खर्च ट्रैकर द्वारा भेजा गया",
+  },
+  gu: {
+    presetToday: "આજે",
+    presetThisWeek: "આ અઠવાડિયે",
+    presetThisMonth: "આ મહિને",
+    presetThisYear: "આ વર્ષે",
+    presetCustom: "કસ્ટમ",
+    startDate: "શરૂઆતની તારીખ",
+    endDate: "અંતિમ તારીખ",
+    incomeCardTitle: "આ મહિનાની આવક / પગાર",
+    incomeStat: "આવક",
+    expenseStat: "ખર્ચ",
+    savingsStat: "બચત",
+    spentPctSuffix: "% ખર્ચ થયો",
+    savedPctSuffix: "% બચત",
+    incomeSourcePlaceholder: "નોંધ / સ્ત્રોત (દા.ત. પગાર, ભાડું)",
+    enterAmountPlaceholder: "₹ રકમ દાખલ કરો",
+    addIncomeBtn: "+ આવક ઉમેરો",
+    incomeLabel: "આવક / પગાર",
+    initialBalance: "પ્રારંભિક બેલેન્સ",
+    grouped: "જૂથબદ્ધ",
+    delete: "કાઢી નાખો",
+    showLess: "ઓછું બતાવો",
+    viewAll: "વધુ (બધું જુઓ)",
+    confirmDeleteAllIncome: 'શું તમે ખરેખર "{source}" ની બધી ({count}) એન્ટ્રીઓ કાઢી નાખવા માંગો છો?',
+    addExpenseTitle: "નવો ખર્ચ ઉમેરો",
+    categoryInputPlaceholder: "શ્રેણી લખો અથવા પસંદ કરો",
+    amountPlaceholder: "₹ રકમ",
+    addExpenseBtn: "+ ખર્ચ ઉમેરો",
+    expenseListTitle: "પસંદ કરેલી તારીખોના ખર્ચ",
+    noExpensesYet: "હજુ સુધી કોઈ ખર્ચ ઉમેરાયો નથી.",
+    confirmDeleteAllExpense: 'શું તમે ખરેખર "{category}" ની બધી ({count}) એન્ટ્રીઓ કાઢી નાખવા માંગો છો?',
+    budgetOverMsg: "{category} નું બજેટ વધી ગયું! ({spent} / {limit})",
+    budgetNearMsg: "{category} ના બજેટના 80% સુધી પહોંચી ગયા છો.",
+    fixedExpenseTitle: "🔁 નિશ્ચિત માસિક ખર્ચ",
+    fixedExpenseSub: "દુકાનનું ભાડું, વીજળી બિલ જેવા નિશ્ચિત ખર્ચ એકવાર સેટ કરો, તે દર મહિને આપમેળે ઉમેરાશે",
+    fixedNamePlaceholder: "નામ (દા.ત., દુકાન ભાડું)",
+    addFixedBtn: "+ નિશ્ચિત ખર્ચ ઉમેરો",
+    remove: "દૂર કરો",
+    applyFixedBtn: "આ મહિનામાં બધા નિશ્ચિત ખર્ચ ઉમેરો",
+    chartTitle: "📊 ખર્ચ ચાર્ટ",
+    chartSub: "તમારો ખર્ચ અને બચત ચાર્ટમાં",
+    daily: "દૈનિક",
+    weekly: "સાપ્તાહિક",
+    monthly: "માસિક",
+    yearly: "વાર્ષિક",
+    noChartData: "પસંદ કરેલ ફિલ્ટર માટે કોઈ ડેટા નથી",
+    legendExpense: "ખર્ચ",
+    legendSavings: "બચત",
+    tooltipExpense: "ખર્ચ",
+    tooltipSavings: "બચત",
+    donutTitle: "પૈસા ક્યાં જઈ રહ્યા છે?",
+    totalExpense: "કુલ ખર્ચ",
+    aiTitle: "✨ AI સૂચનો",
+    aiSubtitle: "તમે ક્યાં વધુ ખર્ચ કરી રહ્યા છો, ક્યાં ઘટાડી શકો છો",
+    aiMore: "📈 અહીં સૌથી વધુ ખર્ચ",
+    aiLess: "📉 અહીં ઘટાડીને બચત કરી શકો છો",
+    aiShareLine: "કુલ ખર્ચના {expensePct}% · આવકના {incomePct}%",
+    aiCanSaveBadge: "~{amount} બચાવી શકાય",
+    aiAdvicePrefix: "હાલમાં આવકના",
+    aiAdviceMid: "જઈ રહ્યા છે, આદર્શ મર્યાદા ~",
+    aiAdviceSuffix: " છે. આ શ્રેણીના ખર્ચ પર નજર રાખો.",
+    goalTitle: "બચત લક્ષ્ય",
+    goalPlaceholder: "આ મહિને કેટલી બચત કરવી છે",
+    setGoalBtn: "લક્ષ્ય સેટ કરો",
+    savedSoFar: "અત્યાર સુધી બચત:",
+    goalLabel: "લક્ષ્ય:",
+    goalAchieved: "🎉 અભિનંદન! લક્ષ્ય પ્રાપ્ત થયું",
+    monthlyComp: "માસિક સરખામણી",
+    savingStreakLabel: "બચત સ્ટ્રીક (મહિના)",
+    diffLastMonthLabel: "ગયા મહિનાથી તફાવત",
+    lastMonthExpenseLabel: "ગયા મહિનાનો ખર્ચ",
+    spentLessMsg: "✅ આ મહિને તમે ગયા મહિના કરતાં {amount} ઓછો ખર્ચ કર્યો — સરસ!",
+    spentMoreMsg: "⚠️ આ મહિને તમે ગયા મહિના કરતાં {amount} વધુ ખર્ચ કર્યો.",
+    budgetTitle: "🔔 બજેટ એલર્ટ",
+    budgetSub: "શ્રેણી માટે બજેટ સેટ કરો, 80% પર ચેતવણી મેળવો",
+    categoryPlaceholder: "શ્રેણી",
+    budgetPlaceholder: "₹ બજેટ",
+    setBudgetBtn: "બજેટ સેટ કરો",
+    yearlyProjTitle: "વાર્ષિક અંદાજ",
+    yearlyProjSub: "આ દરે તમે એક વર્ષમાં આટલી બચત કરી શકો છો",
+    yearlyProjTip: "{amount} — આટલામાં તમે નવું રોકાણ અથવા મોટું બચત લક્ષ્ય પૂર્ણ કરી શકો છો!",
+    achievementsTitle: "સિદ્ધિઓ",
+    achFirst: "પ્રથમ એન્ટ્રી",
+    achFive: "5 એન્ટ્રીઓ",
+    achCats: "3+ શ્રેણીઓ",
+    achStreak: "બચત સ્ટ્રીક",
+    achGoal: "લક્ષ્ય પ્રાપ્ત",
+    achSmart: "સ્માર્ટ સેવર",
+    heatmapTitle: "📅 દિવસ મુજબ ખર્ચ",
+    low: "ઓછું",
+    high: "વધુ",
+    expensesForDate: "{date} ના ખર્ચ:",
+    noExpenseOnDate: "આ તારીખે કોઈ ખર્ચ નથી.",
+    reportTitle: "📄 રિપોર્ટ ડાઉનલોડ અથવા શેર કરો",
+    reportSub: "આખા મહિનાનો હિસાબ PDF/Excel રિપોર્ટ અથવા WhatsApp પર",
+    excel: "એક્સેલ",
+    pdf: "PDF",
+    share: "શેર",
+    pdfTitle: "વ્યક્તિગત ખર્ચ",
+    pdfClose: "⬅ પાછા જાઓ / બંધ કરો",
+    pdfCategory: "શ્રેણી",
+    pdfAmount: "રકમ",
+    pdfDate: "તારીખ",
+    pdfFooter: "મફતમાં બનાવેલ",
+    waTitle: "ખર્ચ ટ્રેકર",
+    waAchieved: "પ્રાપ્ત",
+    waSentVia: "Billgst ખર્ચ ટ્રેકર દ્વારા મોકલેલ",
+  },
+  mr: {
+    presetToday: "आज",
+    presetThisWeek: "हा आठवडा",
+    presetThisMonth: "हा महिना",
+    presetThisYear: "हे वर्ष",
+    presetCustom: "कस्टम",
+    startDate: "सुरुवातीची तारीख",
+    endDate: "शेवटची तारीख",
+    incomeCardTitle: "या महिन्याचे उत्पन्न / पगार",
+    incomeStat: "उत्पन्न",
+    expenseStat: "खर्च",
+    savingsStat: "बचत",
+    spentPctSuffix: "% खर्च झाला",
+    savedPctSuffix: "% वाचले",
+    incomeSourcePlaceholder: "नोंद / स्रोत (उदा. पगार, भाडे)",
+    enterAmountPlaceholder: "₹ रक्कम टाका",
+    addIncomeBtn: "+ उत्पन्न जोडा",
+    incomeLabel: "उत्पन्न / पगार",
+    initialBalance: "प्रारंभिक शिल्लक",
+    grouped: "गटबद्ध",
+    delete: "हटवा",
+    showLess: "कमी दाखवा",
+    viewAll: "अधिक (सर्व पहा)",
+    confirmDeleteAllIncome: 'तुम्हाला खरोखर "{source}" च्या सर्व ({count}) नोंदी हटवायच्या आहेत का?',
+    addExpenseTitle: "नवीन खर्च जोडा",
+    categoryInputPlaceholder: "प्रकार लिहा किंवा निवडा",
+    amountPlaceholder: "₹ रक्कम",
+    addExpenseBtn: "+ खर्च जोडा",
+    expenseListTitle: "निवडलेल्या तारखांचा खर्च",
+    noExpensesYet: "अजून कोणताही खर्च जोडलेला नाही.",
+    confirmDeleteAllExpense: 'तुम्हाला खरोखर "{category}" च्या सर्व ({count}) नोंदी हटवायच्या आहेत का?',
+    budgetOverMsg: "{category} चे बजेट ओलांडले! ({spent} / {limit})",
+    budgetNearMsg: "{category} च्या बजेटच्या 80% पर्यंत पोहोचले.",
+    fixedExpenseTitle: "🔁 निश्चित मासिक खर्च",
+    fixedExpenseSub: "दुकानाचे भाडे, वीज बिल यासारखे निश्चित खर्च एकदाच सेट करा, ते दरमहा आपोआप जोडले जातील",
+    fixedNamePlaceholder: "नाव (उदा., दुकान भाडे)",
+    addFixedBtn: "+ निश्चित खर्च जोडा",
+    remove: "काढा",
+    applyFixedBtn: "या महिन्यात सर्व निश्चित खर्च जोडा",
+    chartTitle: "📊 खर्च चार्ट",
+    chartSub: "तुमचा खर्च आणि बचत चार्टमध्ये",
+    daily: "दैनिक",
+    weekly: "साप्ताहिक",
+    monthly: "मासिक",
+    yearly: "वार्षिक",
+    noChartData: "निवडलेल्या फिल्टरसाठी डेटा नाही",
+    legendExpense: "खर्च",
+    legendSavings: "बचत",
+    tooltipExpense: "खर्च",
+    tooltipSavings: "बचत",
+    donutTitle: "पैसा कुठे जात आहे?",
+    totalExpense: "एकूण खर्च",
+    aiTitle: "✨ AI सूचना",
+    aiSubtitle: "कुठे जास्त खर्च होत आहे, कुठे बचत करता येईल",
+    aiMore: "📈 येथे सर्वाधिक खर्च",
+    aiLess: "📉 येथे कमी करून बचत करू शकता",
+    aiShareLine: "एकूण खर्चाच्या {expensePct}% · उत्पन्नाच्या {incomePct}%",
+    aiCanSaveBadge: "~{amount} वाचवता येतील",
+    aiAdvicePrefix: "सध्या उत्पन्नाच्या",
+    aiAdviceMid: "खर्च होत आहे, आदर्श मर्यादा ~",
+    aiAdviceSuffix: " पर्यंत आहे. या प्रकारातील खर्चावर लक्ष ठेवा.",
+    goalTitle: "बचत लक्ष्य",
+    goalPlaceholder: "या महिन्यात किती बचत करायची",
+    setGoalBtn: "लक्ष्य सेट करा",
+    savedSoFar: "आतापर्यंत बचत:",
+    goalLabel: "लक्ष्य:",
+    goalAchieved: "🎉 अभिनंदन! लक्ष्य पूर्ण झाले",
+    monthlyComp: "मासिक तुलना",
+    savingStreakLabel: "बचत स्ट्रीक (महिने)",
+    diffLastMonthLabel: "मागील महिन्यापेक्षा फरक",
+    lastMonthExpenseLabel: "मागील महिन्याचा खर्च",
+    spentLessMsg: "✅ या महिन्यात तुम्ही मागील महिन्यापेक्षा {amount} कमी खर्च केला — छान!",
+    spentMoreMsg: "⚠️ या महिन्यात तुम्ही मागील महिन्यापेक्षा {amount} जास्त खर्च केला.",
+    budgetTitle: "🔔 बजेट अलर्ट",
+    budgetSub: "प्रकारासाठी बजेट सेट करा, 80% वर सूचना मिळवा",
+    categoryPlaceholder: "प्रकार",
+    budgetPlaceholder: "₹ बजेट",
+    setBudgetBtn: "बजेट सेट करा",
+    yearlyProjTitle: "वार्षिक अंदाज",
+    yearlyProjSub: "या दराने तुम्ही एका वर्षात इतकी बचत करू शकता",
+    yearlyProjTip: "{amount} — इतक्या रकमेत तुम्ही नवीन गुंतवणूक किंवा मोठे बचत लक्ष्य पूर्ण करू शकता!",
+    achievementsTitle: "यश",
+    achFirst: "पहिली नोंद",
+    achFive: "5 नोंदी",
+    achCats: "3+ प्रकार",
+    achStreak: "बचत स्ट्रीक",
+    achGoal: "लक्ष्य पूर्ण",
+    achSmart: "स्मार्ट सेव्हर",
+    heatmapTitle: "📅 दिवसनिहाय खर्च",
+    low: "कमी",
+    high: "जास्त",
+    expensesForDate: "{date} साठी खर्च:",
+    noExpenseOnDate: "या तारखेला कोणताही खर्च नाही.",
+    reportTitle: "📄 अहवाल डाउनलोड किंवा शेअर करा",
+    reportSub: "संपूर्ण महिन्याचा हिशोब PDF/Excel किंवा WhatsApp वर",
+    excel: "एक्सेल",
+    pdf: "PDF",
+    share: "शेअर",
+    pdfTitle: "वैयक्तिक खर्च",
+    pdfClose: "⬅ मागे जा / बंद करा",
+    pdfCategory: "प्रकार",
+    pdfAmount: "रक्कम",
+    pdfDate: "तारीख",
+    pdfFooter: "मोफत तयार केले",
+    waTitle: "खर्च ट्रॅकर",
+    waAchieved: "पूर्ण झाले",
+    waSentVia: "Billgst खर्च ट्रॅकरद्वारे पाठवले",
+  },
+  ta: {
+    presetToday: "இன்று",
+    presetThisWeek: "இந்த வாரம்",
+    presetThisMonth: "இந்த மாதம்",
+    presetThisYear: "இந்த ஆண்டு",
+    presetCustom: "தனிப்பயன்",
+    startDate: "தொடக்க தேதி",
+    endDate: "முடிவு தேதி",
+    incomeCardTitle: "இந்த மாத வருமானம் / சம்பளம்",
+    incomeStat: "வருமானம்",
+    expenseStat: "செலவு",
+    savingsStat: "சேமிப்பு",
+    spentPctSuffix: "% செலவானது",
+    savedPctSuffix: "% சேமிப்பு",
+    incomeSourcePlaceholder: "குறிப்பு / மூலம் (எ.கா. சம்பளம், வாடகை)",
+    enterAmountPlaceholder: "₹ தொகையை உள்ளிடவும்",
+    addIncomeBtn: "+ வருமானம் சேர்",
+    incomeLabel: "வருமானம் / சம்பளம்",
+    initialBalance: "ஆரம்ப இருப்பு",
+    grouped: "தொகுக்கப்பட்டது",
+    delete: "அழி",
+    showLess: "குறைவாக காட்டு",
+    viewAll: "மேலும் (அனைத்தும் பார்)",
+    confirmDeleteAllIncome: '"{source}" இன் அனைத்து ({count}) பதிவுகளையும் நீக்க விரும்புகிறீர்களா?',
+    addExpenseTitle: "புதிய செலவைச் சேர்",
+    categoryInputPlaceholder: "வகையைத் தட்டச்சு செய்யவும் அல்லது தேர்ந்தெடுக்கவும்",
+    amountPlaceholder: "₹ தொகை",
+    addExpenseBtn: "+ செலவு சேர்",
+    expenseListTitle: "தேர்ந்தெடுக்கப்பட்ட தேதிகளின் செலவுகள்",
+    noExpensesYet: "இன்னும் செலவுகள் எதுவும் சேர்க்கப்படவில்லை.",
+    confirmDeleteAllExpense: '"{category}" இன் அனைத்து ({count}) பதிவுகளையும் நீக்க விரும்புகிறீர்களா?',
+    budgetOverMsg: "{category} பட்ஜெட் தாண்டிவிட்டது! ({spent} / {limit})",
+    budgetNearMsg: "{category} பட்ஜெட்டில் 80% எட்டப்பட்டது.",
+    fixedExpenseTitle: "🔁 நிலையான மாதாந்திர செலவுகள்",
+    fixedExpenseSub: "கடை வாடகை, மின் கட்டணம் போன்ற நிலையான செலவுகளை ஒருமுறை அமைத்தால், அவை மாதந்தோறும் தானாக சேர்க்கப்படும்",
+    fixedNamePlaceholder: "பெயர் (எ.கா., கடை வாடகை)",
+    addFixedBtn: "+ நிலையான செலவு சேர்",
+    remove: "நீக்கு",
+    applyFixedBtn: "அனைத்து நிலையான செலவுகளையும் இந்த மாதத்தில் சேர்",
+    chartTitle: "📊 செலவு விளக்கப்படம்",
+    chartSub: "உங்கள் செலவுகள் மற்றும் சேமிப்பு விளக்கப்படத்தில்",
+    daily: "தினசரி",
+    weekly: "வாராந்திர",
+    monthly: "மாதாந்திர",
+    yearly: "வருடாந்திர",
+    noChartData: "தேர்ந்தெடுக்கப்பட்ட வடிப்பானுக்கு தரவு இல்லை",
+    legendExpense: "செலவு",
+    legendSavings: "சேமிப்பு",
+    tooltipExpense: "செலவு",
+    tooltipSavings: "சேமிப்பு",
+    donutTitle: "பணம் எங்கே செல்கிறது?",
+    totalExpense: "மொத்த செலவு",
+    aiTitle: "✨ AI பரிந்துரைகள்",
+    aiSubtitle: "எங்கே அதிகம் செலவு செய்கிறீர்கள், எங்கே குறைக்கலாம்",
+    aiMore: "📈 அதிக செலவு இங்கே",
+    aiLess: "📉 இங்கே குறைத்து சேமிக்கலாம்",
+    aiShareLine: "மொத்த செலவில் {expensePct}% · வருமானத்தில் {incomePct}%",
+    aiCanSaveBadge: "~{amount} சேமிக்கலாம்",
+    aiAdvicePrefix: "தற்போது வருமானத்தில்",
+    aiAdviceMid: "செல்கிறது; சிறந்த வரம்பு ~",
+    aiAdviceSuffix: ". இந்த வகையைத் தொடர்ந்து கண்காணிக்கவும்.",
+    goalTitle: "சேமிப்பு இலக்கு",
+    goalPlaceholder: "இந்த மாதம் எவ்வளவு சேமிக்க வேண்டும்",
+    setGoalBtn: "இலக்கை அமை",
+    savedSoFar: "இதுவரை சேமித்தது:",
+    goalLabel: "இலக்கு:",
+    goalAchieved: "🎉 வாழ்த்துக்கள்! இலக்கை அடைந்துவிட்டீர்கள்",
+    monthlyComp: "மாதாந்திர ஒப்பீடு",
+    savingStreakLabel: "சேமிப்பு தொடர்ச்சி (மாதங்கள்)",
+    diffLastMonthLabel: "கடந்த மாதத்துடன் வேறுபாடு",
+    lastMonthExpenseLabel: "கடந்த மாத செலவு",
+    spentLessMsg: "✅ இந்த மாதம் கடந்த மாதத்தை விட {amount} குறைவாக செலவு செய்துள்ளீர்கள் — அருமை!",
+    spentMoreMsg: "⚠️ இந்த மாதம் கடந்த மாதத்தை விட {amount} அதிகமாக செலவு செய்துள்ளீர்கள்.",
+    budgetTitle: "🔔 பட்ஜெட் எச்சரிக்கை",
+    budgetSub: "வகைக்கு பட்ஜெட் அமைக்கவும், 80% இல் எச்சரிக்கை பெறுங்கள்",
+    categoryPlaceholder: "வகை",
+    budgetPlaceholder: "₹ பட்ஜெட்",
+    setBudgetBtn: "பட்ஜெட் அமை",
+    yearlyProjTitle: "வருடாந்திர கணிப்பு",
+    yearlyProjSub: "இந்த வேகத்தில் ஒரு ஆண்டில் இவ்வளவு சேமிக்க முடியும்",
+    yearlyProjTip: "{amount} — இதன் மூலம் புதிய முதலீடு அல்லது பெரிய சேமிப்பு இலக்கை நிறைவேற்றலாம்!",
+    achievementsTitle: "சாதனைகள்",
+    achFirst: "முதல் பதிவு",
+    achFive: "5 பதிவுகள்",
+    achCats: "3+ வகைகள்",
+    achStreak: "சேமிப்பு தொடர்ச்சி",
+    achGoal: "இலக்கு வெற்றி",
+    achSmart: "ஸ்மார்ட் சேமிப்பாளர்",
+    heatmapTitle: "📅 நாள் வாரியான செலவு",
+    low: "குறைவு",
+    high: "அதிகம்",
+    expensesForDate: "{date} க்கான செலவுகள்:",
+    noExpenseOnDate: "இந்த தேதியில் செலவுகள் இல்லை.",
+    reportTitle: "📄 அறிக்கை பதிவிறக்கம் அல்லது பகிர்வு",
+    reportSub: "முழு மாத கணக்கு PDF/Excel அல்லது WhatsApp இல்",
+    excel: "எக்செல்",
+    pdf: "PDF",
+    share: "பகிர்",
+    pdfTitle: "தனிப்பட்ட செலவுகள்",
+    pdfClose: "⬅ திரும்பிச் செல் / மூடு",
+    pdfCategory: "வகை",
+    pdfAmount: "தொகை",
+    pdfDate: "தேதி",
+    pdfFooter: "இலவசமாக உருவாக்கப்பட்டது",
+    waTitle: "செலவு கண்காணிப்பான்",
+    waAchieved: "அடைந்தது",
+    waSentVia: "Billgst செலவு கண்காணிப்பான் வழியாக அனுப்பப்பட்டது",
+  },
+  te: {
+    presetToday: "ఈరోజు",
+    presetThisWeek: "ఈ వారం",
+    presetThisMonth: "ఈ నెల",
+    presetThisYear: "ఈ సంవత్సరం",
+    presetCustom: "కస్టమ్",
+    startDate: "ప్రారంభ తేదీ",
+    endDate: "ముగింపు తేదీ",
+    incomeCardTitle: "ఈ నెల ఆదాయం / జీతం",
+    incomeStat: "ఆదాయం",
+    expenseStat: "ఖర్చు",
+    savingsStat: "పొదుపు",
+    spentPctSuffix: "% ఖర్చయింది",
+    savedPctSuffix: "% పొదుపు",
+    incomeSourcePlaceholder: "గమనిక / మూలం (ఉదా. జీతం, అద్దె)",
+    enterAmountPlaceholder: "₹ మొత్తం నమోదు చేయండి",
+    addIncomeBtn: "+ ఆదాయం జోడించు",
+    incomeLabel: "ఆదాయం / జీతం",
+    initialBalance: "ప్రారంభ నిల్వ",
+    grouped: "సమూహం",
+    delete: "తొలగించు",
+    showLess: "తక్కువ చూపించు",
+    viewAll: "మరిన్ని (అన్నీ చూడండి)",
+    confirmDeleteAllIncome: 'మీరు నిజంగా "{source}" యొక్క అన్ని ({count}) ఎంట్రీలను తొలగించాలనుకుంటున్నారా?',
+    addExpenseTitle: "కొత్త ఖర్చు జోడించండి",
+    categoryInputPlaceholder: "వర్గాన్ని టైప్ చేయండి లేదా ఎంచుకోండి",
+    amountPlaceholder: "₹ మొత్తం",
+    addExpenseBtn: "+ ఖర్చు జోడించు",
+    expenseListTitle: "ఎంచుకున్న తేదీల ఖర్చులు",
+    noExpensesYet: "ఇంకా ఏ ఖర్చు జోడించబడలేదు.",
+    confirmDeleteAllExpense: 'మీరు నిజంగా "{category}" యొక్క అన్ని ({count}) ఎంట్రీలను తొలగించాలనుకుంటున్నారా?',
+    budgetOverMsg: "{category} బడ్జెట్ దాటింది! ({spent} / {limit})",
+    budgetNearMsg: "{category} బడ్జెట్‌లో 80%కి చేరుకున్నారు.",
+    fixedExpenseTitle: "🔁 స్థిర నెలవారీ ఖర్చులు",
+    fixedExpenseSub: "షాప్ అద్దె, కరెంట్ బిల్లు వంటి స్థిర ఖర్చులను ఒకసారి సెట్ చేస్తే, అవి ప్రతి నెలా ఆటోమేటిక్‌గా జోడించబడతాయి",
+    fixedNamePlaceholder: "పేరు (ఉదా., షాప్ అద్దె)",
+    addFixedBtn: "+ స్థిర ఖర్చు జోడించు",
+    remove: "తీసివేయి",
+    applyFixedBtn: "ఈ నెలలో అన్ని స్థిర ఖర్చులను జోడించు",
+    chartTitle: "📊 ఖర్చు చార్ట్",
+    chartSub: "మీ ఖర్చులు మరియు పొదుపు చార్ట్‌లో",
+    daily: "రోజువారీ",
+    weekly: "వారానికోసారి",
+    monthly: "నెలవారీ",
+    yearly: "వార్షిక",
+    noChartData: "ఎంచుకున్న ఫిల్టర్‌కు డేటా లేదు",
+    legendExpense: "ఖర్చు",
+    legendSavings: "పొదుపు",
+    tooltipExpense: "ఖర్చు",
+    tooltipSavings: "పొదుపు",
+    donutTitle: "డబ్బు ఎక్కడికి వెళుతోంది?",
+    totalExpense: "మొత్తం ఖర్చు",
+    aiTitle: "✨ AI సూచనలు",
+    aiSubtitle: "మీరు ఎక్కడ ఎక్కువ ఖర్చు చేస్తున్నారు, ఎక్కడ తగ్గించవచ్చు",
+    aiMore: "📈 ఇక్కడ ఎక్కువ ఖర్చు అవుతోంది",
+    aiLess: "📉 ఇక్కడ తగ్గించి పొదుపు చేయవచ్చు",
+    aiShareLine: "మొత్తం ఖర్చులో {expensePct}% · ఆదాయంలో {incomePct}%",
+    aiCanSaveBadge: "~{amount} పొదుపు చేయవచ్చు",
+    aiAdvicePrefix: "ప్రస్తుతం ఆదాయంలో",
+    aiAdviceMid: "ఖర్చవుతోంది, ఆదర్శ పరిధి ~",
+    aiAdviceSuffix: ". ఈ వర్గాన్ని ట్రాక్ చేస్తూ ఉండండి.",
+    goalTitle: "పొదుపు లక్ష్యం",
+    goalPlaceholder: "ఈ నెల ఎంత పొదుపు చేయాలి",
+    setGoalBtn: "లక్ష్యం సెట్ చేయి",
+    savedSoFar: "ఇప్పటివరకు పొదుపు:",
+    goalLabel: "లక్ష్యం:",
+    goalAchieved: "🎉 అభినందనలు! లక్ష్యం చేరుకున్నారు",
+    monthlyComp: "నెలవారీ పోలిక",
+    savingStreakLabel: "పొదుపు స్ట్రీక్ (నెలలు)",
+    diffLastMonthLabel: "గత నెల నుండి తేడా",
+    lastMonthExpenseLabel: "గత నెల ఖర్చు",
+    spentLessMsg: "✅ ఈ నెల మీరు గత నెల కంటే {amount} తక్కువ ఖర్చు చేశారు — బాగుంది!",
+    spentMoreMsg: "⚠️ ఈ నెల మీరు గత నెల కంటే {amount} ఎక్కువ ఖర్చు చేశారు.",
+    budgetTitle: "🔔 బడ్జెట్ అలర్ట్",
+    budgetSub: "వర్గానికి బడ్జెట్ సెట్ చేయండి, 80% వద్ద హెచ్చరిక పొందండి",
+    categoryPlaceholder: "వర్గం",
+    budgetPlaceholder: "₹ బడ్జెట్",
+    setBudgetBtn: "బడ్జెట్ సెట్ చేయి",
+    yearlyProjTitle: "వార్షిక అంచనా",
+    yearlyProjSub: "ఈ వేగంతో మీరు ఒక సంవత్సరంలో ఇంత పొదుపు చేయగలరు",
+    yearlyProjTip: "{amount} — ఇంత మొత్తంతో మీరు కొత్త పెట్టుబడి లేదా పెద్ద పొదుపు లక్ష్యాన్ని పూర్తి చేయవచ్చు!",
+    achievementsTitle: "విజయాలు",
+    achFirst: "మొదటి ఎంట్రీ",
+    achFive: "5 ఎంట్రీలు",
+    achCats: "3+ వర్గాలు",
+    achStreak: "పొదుపు స్ట్రీక్",
+    achGoal: "లక్ష్యం సాధన",
+    achSmart: "స్మార్ట్ సేవర్",
+    heatmapTitle: "📅 రోజువారీ ఖర్చు",
+    low: "తక్కువ",
+    high: "ఎక్కువ",
+    expensesForDate: "{date} ఖర్చులు:",
+    noExpenseOnDate: "ఈ తేదీన ఖర్చులు లేవు.",
+    reportTitle: "📄 నివేదిక డౌన్‌లోడ్ లేదా షేర్ చేయండి",
+    reportSub: "పూర్తి నెల ఖాతా PDF/Excel లేదా WhatsApp లో",
+    excel: "ఎక్సెల్",
+    pdf: "PDF",
+    share: "షేర్",
+    pdfTitle: "వ్యక్తిగత ఖర్చులు",
+    pdfClose: "⬅ వెనక్కి వెళ్ళు / మూసివేయి",
+    pdfCategory: "వర్గం",
+    pdfAmount: "మొత్తం",
+    pdfDate: "తేదీ",
+    pdfFooter: "ఉచితంగా రూపొందించబడింది",
+    waTitle: "ఖర్చు ట్రాకర్",
+    waAchieved: "సాధించబడింది",
+    waSentVia: "Billgst ఖర్చు ట్రాకర్ ద్వారా పంపబడింది",
+  },
+  bn: {
+    presetToday: "আজ",
+    presetThisWeek: "এই সপ্তাহ",
+    presetThisMonth: "এই মাস",
+    presetThisYear: "এই বছর",
+    presetCustom: "কাস্টম",
+    startDate: "শুরুর তারিখ",
+    endDate: "শেষের তারিখ",
+    incomeCardTitle: "এই মাসের আয় / বেতন",
+    incomeStat: "আয়",
+    expenseStat: "খরচ",
+    savingsStat: "সঞ্চয়",
+    spentPctSuffix: "% খরচ হয়েছে",
+    savedPctSuffix: "% সঞ্চয়",
+    incomeSourcePlaceholder: "নোট / উৎস (যেমন বেতন, ভাড়া)",
+    enterAmountPlaceholder: "₹ পরিমাণ লিখুন",
+    addIncomeBtn: "+ আয় যোগ করুন",
+    incomeLabel: "আয় / বেতন",
+    initialBalance: "প্রাথমিক ব্যালেন্স",
+    grouped: "একত্রিত",
+    delete: "মুছুন",
+    showLess: "কম দেখান",
+    viewAll: "আরও (সব দেখুন)",
+    confirmDeleteAllIncome: 'আপনি কি নিশ্চিত যে "{source}" এর সমস্ত ({count}) টি এন্ট্রি মুছে ফেলতে চান?',
+    addExpenseTitle: "নতুন খরচ যোগ করুন",
+    categoryInputPlaceholder: "বিভাগ লিখুন বা নির্বাচন করুন",
+    amountPlaceholder: "₹ পরিমাণ",
+    addExpenseBtn: "+ খরচ যোগ করুন",
+    expenseListTitle: "নির্বাচিত তারিখের খরচ",
+    noExpensesYet: "এখনো কোনো খরচ যোগ করা হয়নি।",
+    confirmDeleteAllExpense: 'আপনি কি নিশ্চিত যে "{category}" এর সমস্ত ({count}) টি এন্ট্রি মুছে ফেলতে চান?',
+    budgetOverMsg: "{category} বাজেট ছাড়িয়ে গেছে! ({spent} / {limit})",
+    budgetNearMsg: "{category} বাজেটের ৮০% পূর্ণ হয়েছে।",
+    fixedExpenseTitle: "🔁 নির্দিষ্ট মাসিক খরচ",
+    fixedExpenseSub: "দোকানের ভাড়া, বিদ্যুৎ বিল ইত্যাদি নির্দিষ্ট খরচ একবার সেট করুন, প্রতি মাসে স্বয়ংক্রিয়ভাবে যোগ হবে",
+    fixedNamePlaceholder: "নাম (যেমন, দোকান ভাড়া)",
+    addFixedBtn: "+ নির্দিষ্ট খরচ যোগ করুন",
+    remove: "সরান",
+    applyFixedBtn: "এই মাসে সমস্ত নির্দিষ্ট খরচ যোগ করুন",
+    chartTitle: "📊 খরচের চার্ট",
+    chartSub: "চার্টে আপনার খরচ এবং সঞ্চয়",
+    daily: "দৈনিক",
+    weekly: "সাপ্তাহিক",
+    monthly: "মাসিক",
+    yearly: "বার্ষিক",
+    noChartData: "নির্বাচিত ফিল্টারের জন্য কোনো ডেটা নেই",
+    legendExpense: "খরচ",
+    legendSavings: "সঞ্চয়",
+    tooltipExpense: "খরচ",
+    tooltipSavings: "সঞ্চয়",
+    donutTitle: "টাকা কোথায় যাচ্ছে?",
+    totalExpense: "মোট খরচ",
+    aiTitle: "✨ AI পরামর্শ",
+    aiSubtitle: "কোথায় বেশি খরচ হচ্ছে, কোথায় কমানো যায়",
+    aiMore: "📈 এখানে সবচেয়ে বেশি খরচ",
+    aiLess: "📉 এখানে কমিয়ে সঞ্চয় করতে পারেন",
+    aiShareLine: "মোট খরচের {expensePct}% · আয়ের {incomePct}%",
+    aiCanSaveBadge: "~{amount} সাশ্রয় হতে পারে",
+    aiAdvicePrefix: "বর্তমানে আয়ের",
+    aiAdviceMid: "খরচ হচ্ছে, আদর্শ সীমা ~",
+    aiAdviceSuffix: "। এই বিভাগটি নজরে রাখুন।",
+    goalTitle: "সঞ্চয়ের লক্ষ্য",
+    goalPlaceholder: "এই মাসে কত সঞ্চয় করতে চান",
+    setGoalBtn: "লক্ষ্য সেট করুন",
+    savedSoFar: "এখন পর্যন্ত সঞ্চয়:",
+    goalLabel: "লক্ষ্য:",
+    goalAchieved: "🎉 অভিনন্দন! লক্ষ্য অর্জিত হয়েছে",
+    monthlyComp: "মাসিক তুলনা",
+    savingStreakLabel: "সঞ্চয়ের ধারা (মাস)",
+    diffLastMonthLabel: "গত মাসের থেকে পার্থক্য",
+    lastMonthExpenseLabel: "গত মাসের খরচ",
+    spentLessMsg: "✅ এই মাসে আপনি গত মাসের চেয়ে {amount} কম খরচ করেছেন — দারুণ!",
+    spentMoreMsg: "⚠️ এই মাসে আপনি গত মাসের চেয়ে {amount} বেশি খরচ করেছেন।",
+    budgetTitle: "🔔 বাজেট সতর্কতা",
+    budgetSub: "বিভাগের জন্য বাজেট সেট করুন, ৮০% এ সতর্কতা পান",
+    categoryPlaceholder: "বিভাগ",
+    budgetPlaceholder: "₹ বাজেট",
+    setBudgetBtn: "বাজেট সেট করুন",
+    yearlyProjTitle: "বার্ষিক অনুমান",
+    yearlyProjSub: "এই হারে আপনি এক বছরে এত সঞ্চয় করতে পারবেন",
+    yearlyProjTip: "{amount} — এই টাকায় আপনি নতুন বিনিয়োগ বা বড় সঞ্চয়ের লক্ষ্য পূরণ করতে পারবেন!",
+    achievementsTitle: "অর্জন",
+    achFirst: "প্রথম এন্ট্রি",
+    achFive: "৫টি এন্ট্রি",
+    achCats: "৩+ বিভাগ",
+    achStreak: "সঞ্চয়ের ধারা",
+    achGoal: "লক্ষ্য পূরণ",
+    achSmart: "স্মার্ট সেভার",
+    heatmapTitle: "📅 দিনভিত্তিক খরচ",
+    low: "কম",
+    high: "বেশি",
+    expensesForDate: "{date} এর খরচ:",
+    noExpenseOnDate: "এই তারিখে কোনো খরচ নেই।",
+    reportTitle: "📄 রিপোর্ট ডাউনলোড বা শেয়ার করুন",
+    reportSub: "পুরো মাসের হিসাব PDF/Excel বা WhatsApp-এ",
+    excel: "এক্সেল",
+    pdf: "PDF",
+    share: "শেয়ার",
+    pdfTitle: "ব্যক্তিগত খরচ",
+    pdfClose: "⬅ ফিরে যান / বন্ধ করুন",
+    pdfCategory: "বিভাগ",
+    pdfAmount: "পরিমাণ",
+    pdfDate: "তারিখ",
+    pdfFooter: "বিনামূল্যে তৈরি",
+    waTitle: "খরচ ট্র্যাকার",
+    waAchieved: "অর্জিত",
+    waSentVia: "Billgst খরচ ট্র্যাকারের মাধ্যমে পাঠানো হয়েছে",
+  },
+  kn: {
+    presetToday: "ಇಂದು",
+    presetThisWeek: "ಈ ವಾರ",
+    presetThisMonth: "ಈ ತಿಂಗಳು",
+    presetThisYear: "ಈ ವರ್ಷ",
+    presetCustom: "ಕಸ್ಟಮ್",
+    startDate: "ಪ್ರಾರಂಭ ದಿನಾಂಕ",
+    endDate: "ಅಂತಿಮ ದಿನಾಂಕ",
+    incomeCardTitle: "ಈ ತಿಂಗಳ ಆದಾಯ / ಸಂಬಳ",
+    incomeStat: "ಆದಾಯ",
+    expenseStat: "ವೆಚ್ಚ",
+    savingsStat: "ಉಳಿತಾಯ",
+    spentPctSuffix: "% ಖರ್ಚಾಗಿದೆ",
+    savedPctSuffix: "% ಉಳಿತಾಯ",
+    incomeSourcePlaceholder: "ಟಿಪ್ಪಣಿ / ಮೂಲ (ಉದಾ. ಸಂಬಳ, ಬಾಡಿಗೆ)",
+    enterAmountPlaceholder: "₹ ಮೊತ್ತವನ್ನು ನಮೂದಿಸಿ",
+    addIncomeBtn: "+ ಆದಾಯ ಸೇರಿಸಿ",
+    incomeLabel: "ಆದಾಯ / ಸಂಬಳ",
+    initialBalance: "ಆರಂಭಿಕ ಶಿಲ್ಕು",
+    grouped: "ಗುಂಪು ಮಾಡಲಾಗಿದೆ",
+    delete: "ಅಳಿಸಿ",
+    showLess: "ಕಡಿಮೆ ತೋರಿಸಿ",
+    viewAll: "ಇನ್ನಷ್ಟು (ಎಲ್ಲವನ್ನೂ ನೋಡಿ)",
+    confirmDeleteAllIncome: 'ನೀವು ನಿಜವಾಗಿಯೂ "{source}" ನ ಎಲ್ಲಾ ({count}) ನಮೂದುಗಳನ್ನು ಅಳಿಸಲು ಬಯಸುವಿರಾ?',
+    addExpenseTitle: "ಹೊಸ ವೆಚ್ಚ ಸೇರಿಸಿ",
+    categoryInputPlaceholder: "ವರ್ಗವನ್ನು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಆಯ್ಕೆಮಾಡಿ",
+    amountPlaceholder: "₹ ಮೊತ್ತ",
+    addExpenseBtn: "+ ವೆಚ್ಚ ಸೇರಿಸಿ",
+    expenseListTitle: "ಆಯ್ಕೆಮಾಡಿದ ದಿನಾಂಕಗಳ ವೆಚ್ಚಗಳು",
+    noExpensesYet: "ಇನ್ನೂ ಯಾವುದೇ ವೆಚ್ಚಗಳನ್ನು ಸೇರಿಸಲಾಗಿಲ್ಲ.",
+    confirmDeleteAllExpense: 'ನೀವು ನಿಜವಾಗಿಯೂ "{category}" ನ ಎಲ್ಲಾ ({count}) ನಮೂದುಗಳನ್ನು ಅಳಿಸಲು ಬಯಸುವಿರಾ?',
+    budgetOverMsg: "{category} ಬಜೆಟ್ ಮೀರಿದೆ! ({spent} / {limit})",
+    budgetNearMsg: "{category} ಬಜೆಟ್‌ನ 80% ತಲುಪಿದೆ.",
+    fixedExpenseTitle: "🔁 ನಿಗದಿತ ಮಾಸಿಕ ವೆಚ್ಚಗಳು",
+    fixedExpenseSub: "ಅಂಗಡಿ ಬಾಡಿಗೆ, ವಿದ್ಯುತ್ ಬಿಲ್ ಮುಂತಾದ ನಿಗದಿತ ವೆಚ್ಚಗಳನ್ನು ಒಮ್ಮೆ ಹೊಂದಿಸಿ, ಅವು ಪ್ರತಿ ತಿಂಗಳು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸೇರುತ್ತವೆ",
+    fixedNamePlaceholder: "ಹೆಸರು (ಉದಾ., ಅಂಗಡಿ ಬಾಡಿಗೆ)",
+    addFixedBtn: "+ ನಿಗದಿತ ವೆಚ್ಚ ಸೇರಿಸಿ",
+    remove: "ತೆಗೆದುಹಾಕಿ",
+    applyFixedBtn: "ಈ ತಿಂಗಳಿಗೆ ಎಲ್ಲಾ ನಿಗದಿತ ವೆಚ್ಚಗಳನ್ನು ಸೇರಿಸಿ",
+    chartTitle: "📊 ವೆಚ್ಚ ಚಾರ್ಟ್",
+    chartSub: "ಚಾರ್ಟ್‌ನಲ್ಲಿ ನಿಮ್ಮ ವೆಚ್ಚಗಳು ಮತ್ತು ಉಳಿತಾಯ",
+    daily: "ದೈನಂದಿನ",
+    weekly: "ಸಾಪ್ತಾಹಿಕ",
+    monthly: "ಮಾಸಿಕ",
+    yearly: "ವಾರ್ಷಿಕ",
+    noChartData: "ಆಯ್ಕೆಮಾಡಿದ ಫಿಲ್ಟರ್‌ಗೆ ಡೇಟಾ ಇಲ್ಲ",
+    legendExpense: "ವೆಚ್ಚ",
+    legendSavings: "ಉಳಿತಾಯ",
+    tooltipExpense: "ವೆಚ್ಚ",
+    tooltipSavings: "ಉಳಿತಾಯ",
+    donutTitle: "ಹಣ ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತಿದೆ?",
+    totalExpense: "ಒಟ್ಟು ವೆಚ್ಚ",
+    aiTitle: "✨ AI ಸಲಹೆಗಳು",
+    aiSubtitle: "ನೀವು ಎಲ್ಲಿ ಹೆಚ್ಚು ಖರ್ಚು ಮಾಡುತ್ತಿದ್ದೀರಿ, ಎಲ್ಲಿ ಕಡಿಮೆ ಮಾಡಬಹುದು",
+    aiMore: "📈 ಇಲ್ಲಿ ಹೆಚ್ಚು ಖರ್ಚಾಗುತ್ತಿದೆ",
+    aiLess: "📉 ಇಲ್ಲಿ ಕಡಿಮೆ ಮಾಡಿ ಉಳಿಸಬಹುದು",
+    aiShareLine: "ಒಟ್ಟು ವೆಚ್ಚದ {expensePct}% · ಆದಾಯದ {incomePct}%",
+    aiCanSaveBadge: "~{amount} ಉಳಿಸಬಹುದು",
+    aiAdvicePrefix: "ಪ್ರಸ್ತುತ ಆದಾಯದ",
+    aiAdviceMid: "ಹೋಗುತ್ತಿದೆ, ಆದರ್ಶ ಮಿತಿ ~",
+    aiAdviceSuffix: ". ಈ ವರ್ಗವನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡುತ್ತಿರಿ.",
+    goalTitle: "ಉಳಿತಾಯ ಗುರಿ",
+    goalPlaceholder: "ಈ ತಿಂಗಳು ಎಷ್ಟು ಉಳಿಸಬೇಕು",
+    setGoalBtn: "ಗುರಿ ಹೊಂದಿಸಿ",
+    savedSoFar: "ಇದುವರೆಗೆ ಉಳಿತಾಯ:",
+    goalLabel: "ಗುರಿ:",
+    goalAchieved: "🎉 ಅಭಿನಂದನೆಗಳು! ಗುರಿ ಸಾಧಿಸಲಾಗಿದೆ",
+    monthlyComp: "ಮಾಸಿಕ ಹೋಲಿಕೆ",
+    savingStreakLabel: "ಉಳಿತಾಯ ಸ್ಟ್ರೀಕ್ (ತಿಂಗಳುಗಳು)",
+    diffLastMonthLabel: "ಕಳೆದ ತಿಂಗಳಿನಿಂದ ವ್ಯತ್ಯಾಸ",
+    lastMonthExpenseLabel: "ಕಳೆದ ತಿಂಗಳ ವೆಚ್ಚ",
+    spentLessMsg: "✅ ಈ ತಿಂಗಳು ನೀವು ಕಳೆದ ತಿಂಗಳಿಗಿಂತ {amount} ಕಡಿಮೆ ಖರ್ಚು ಮಾಡಿದ್ದೀರಿ — ಉತ್ತಮ!",
+    spentMoreMsg: "⚠️ ಈ ತಿಂಗಳು ನೀವು ಕಳೆದ ತಿಂಗಳಿಗಿಂತ {amount} ಹೆಚ್ಚು ಖರ್ಚು ಮಾಡಿದ್ದೀರಿ.",
+    budgetTitle: "🔔 ಬಜೆಟ್ ಎಚ್ಚರಿಕೆ",
+    budgetSub: "ವರ್ಗಕ್ಕೆ ಬಜೆಟ್ ಹೊಂದಿಸಿ, 80% ನಲ್ಲಿ ಎಚ್ಚರಿಕೆ ಪಡೆಯಿರಿ",
+    categoryPlaceholder: "ವರ್ಗ",
+    budgetPlaceholder: "₹ ಬಜೆಟ್",
+    setBudgetBtn: "ಬಜೆಟ್ ಹೊಂದಿಸಿ",
+    yearlyProjTitle: "ವಾರ್ಷಿಕ ಅಂದಾಜು",
+    yearlyProjSub: "ಈ ದರದಲ್ಲಿ ನೀವು ಒಂದು ವರ್ಷದಲ್ಲಿ ಇಷ್ಟು ಉಳಿಸಬಹುದು",
+    yearlyProjTip: "{amount} — ಇಷ್ಟರಲ್ಲಿ ನೀವು ಹೊಸ ಹೂಡಿಕೆ ಅಥವಾ ದೊಡ್ಡ ಉಳಿತಾಯ ಗುರಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಬಹುದು!",
+    achievementsTitle: "ಸಾಧನೆಗಳು",
+    achFirst: "ಮೊದಲ ನಮೂದು",
+    achFive: "5 ನಮೂದುಗಳು",
+    achCats: "3+ ವರ್ಗಗಳು",
+    achStreak: "ಉಳಿತಾಯ ಸ್ಟ್ರೀಕ್",
+    achGoal: "ಗುರಿ ಸಾಧನೆ",
+    achSmart: "ಸ್ಮಾರ್ಟ್ ಸೇವರ್",
+    heatmapTitle: "📅 ದಿನವಾರು ವೆಚ್ಚ",
+    low: "ಕಡಿಮೆ",
+    high: "ಹೆಚ್ಚು",
+    expensesForDate: "{date} ರ ವೆಚ್ಚಗಳು:",
+    noExpenseOnDate: "ಈ ದಿನಾಂಕದಂದು ವೆಚ್ಚಗಳಿಲ್ಲ.",
+    reportTitle: "📄 ವರದಿ ಡೌನ್‌ಲೋಡ್ ಅಥವಾ ಹಂಚಿಕೊಳ್ಳಿ",
+    reportSub: "ಪೂರ್ಣ ತಿಂಗಳ ಲೆಕ್ಕ PDF/Excel ಅಥವಾ WhatsApp ನಲ್ಲಿ",
+    excel: "ಎಕ್ಸೆಲ್",
+    pdf: "PDF",
+    share: "ಹಂಚಿಕೊಳ್ಳಿ",
+    pdfTitle: "ವೈಯಕ್ತಿಕ ವೆಚ್ಚಗಳು",
+    pdfClose: "⬅ ಹಿಂದಕ್ಕೆ ಹೋಗಿ / ಮುಚ್ಚಿ",
+    pdfCategory: "ವರ್ಗ",
+    pdfAmount: "ಮೊತ್ತ",
+    pdfDate: "ದಿನಾಂಕ",
+    pdfFooter: "ಉಚಿತವಾಗಿ ರಚಿಸಲಾಗಿದೆ",
+    waTitle: "ವೆಚ್ಚ ಟ್ರ್ಯಾಕರ್",
+    waAchieved: "ಸಾಧಿಸಲಾಗಿದೆ",
+    waSentVia: "Billgst ವೆಚ್ಚ ಟ್ರ್ಯಾಕರ್ ಮೂಲಕ ಕಳುಹಿಸಲಾಗಿದೆ",
+  },
+  ml: {
+    presetToday: "ഇന്ന്",
+    presetThisWeek: "ഈ ആഴ്ച",
+    presetThisMonth: "ഈ മാസം",
+    presetThisYear: "ഈ വർഷം",
+    presetCustom: "കസ്റ്റം",
+    startDate: "ആരംഭ തീയതി",
+    endDate: "അവസാന തീയതി",
+    incomeCardTitle: "ഈ മാസത്തെ വരുമാനം / ശമ്പളം",
+    incomeStat: "വരുമാനം",
+    expenseStat: "ചെലവ്",
+    savingsStat: "സമ്പാദ്യം",
+    spentPctSuffix: "% ചെലവായി",
+    savedPctSuffix: "% ലാഭിച്ചു",
+    incomeSourcePlaceholder: "കുറിപ്പ് / ഉറവിടം (ഉദാ. ശമ്പളം, വാടക)",
+    enterAmountPlaceholder: "₹ തുക നൽകുക",
+    addIncomeBtn: "+ വരുമാനം ചേർക്കുക",
+    incomeLabel: "വരുമാനം / ശമ്പളം",
+    initialBalance: "പ്രാരംഭ ബാലൻസ്",
+    grouped: "ഗ്രൂപ്പ് ചെയ്തത്",
+    delete: "നീക്കം ചെയ്യുക",
+    showLess: "കുറച്ച് കാണിക്കുക",
+    viewAll: "കൂടുതൽ (എല്ലാം കാണുക)",
+    confirmDeleteAllIncome: '"{source}" എന്നതിന്റെ എല്ലാ ({count}) എൻട്രികളും ഇല്ലാതാക്കണമെന്ന് ഉറപ്പാണോ?',
+    addExpenseTitle: "പുതിയ ചെലവ് ചേർക്കുക",
+    categoryInputPlaceholder: "വിഭാഗം ടൈപ്പ് ചെയ്യുക അല്ലെങ്കിൽ തിരഞ്ഞെടുക്കുക",
+    amountPlaceholder: "₹ തുക",
+    addExpenseBtn: "+ ചെലവ് ചേർക്കുക",
+    expenseListTitle: "തിരഞ്ഞെടുത്ത തീയതികളിലെ ചെലവുകൾ",
+    noExpensesYet: "ഇതുവരെ ചെലവുകളൊന്നും ചേർത്തിട്ടില്ല.",
+    confirmDeleteAllExpense: '"{category}" എന്നതിന്റെ എല്ലാ ({count}) എൻട്രികളും ഇല്ലാതാക്കണമെന്ന് ഉറപ്പാണോ?',
+    budgetOverMsg: "{category} ബജറ്റ് കവിഞ്ഞു! ({spent} / {limit})",
+    budgetNearMsg: "{category} ബജറ്റിന്റെ 80% എത്തി.",
+    fixedExpenseTitle: "🔁 സ്ഥിരമായ പ്രതിമാസ ചെലവുകൾ",
+    fixedExpenseSub: "കട വാടക, വൈദ്യുതി ബിൽ പോലുള്ള സ്ഥിര ചെലവുകൾ ഒരിക്കൽ സെറ്റ് ചെയ്താൽ എല്ലാ മാസവും സ്വയമേവ ചേർക്കപ്പെടും",
+    fixedNamePlaceholder: "പേര് (ഉദാ., കട വാടക)",
+    addFixedBtn: "+ സ്ഥിര ചെലവ് ചേർക്കുക",
+    remove: "നീക്കം ചെയ്യുക",
+    applyFixedBtn: "ഈ മാസത്തേക്ക് എല്ലാ സ്ഥിര ചെലവുകളും ചേർക്കുക",
+    chartTitle: "📊 ചെലവ് ചാർട്ട്",
+    chartSub: "നിങ്ങളുടെ ചെലവുകളും സമ്പാദ്യവും ചാർട്ടിൽ",
+    daily: "ദിവസേന",
+    weekly: "ആഴ്ചതോറും",
+    monthly: "പ്രതിമാസം",
+    yearly: "വാർഷികം",
+    noChartData: "തിരഞ്ഞെടുത്ത ഫിൽട്ടറിന് ഡാറ്റയില്ല",
+    legendExpense: "ചെലവ്",
+    legendSavings: "സമ്പാദ്യം",
+    tooltipExpense: "ചെലവ്",
+    tooltipSavings: "സമ്പാദ്യം",
+    donutTitle: "പണം എവിടേക്കാണ് പോകുന്നത്?",
+    totalExpense: "ആകെ ചെലവ്",
+    aiTitle: "✨ AI നിർദ്ദേശങ്ങൾ",
+    aiSubtitle: "എവിടെയാണ് കൂടുതൽ ചെലവഴിക്കുന്നത്, എവിടെ കുറയ്ക്കാം",
+    aiMore: "📈 ഇവിടെയാണ് ഏറ്റവും കൂടുതൽ ചെലവ്",
+    aiLess: "📉 ഇവിടെ കുറച്ച് ലാഭിക്കാം",
+    aiShareLine: "ആകെ ചെലവിന്റെ {expensePct}% · വരുമാനത്തിന്റെ {incomePct}%",
+    aiCanSaveBadge: "~{amount} ലാഭിക്കാം",
+    aiAdvicePrefix: "നിലവിൽ വരുമാനത്തിന്റെ",
+    aiAdviceMid: "ചെലവാകുന്നു; അനുയോജ്യ പരിധി ~",
+    aiAdviceSuffix: ". ഈ വിഭാഗം ശ്രദ്ധിക്കുക.",
+    goalTitle: "സമ്പാദ്യ ലക്ഷ്യം",
+    goalPlaceholder: "ഈ മാസം എത്ര ലാഭിക്കണം",
+    setGoalBtn: "ലക്ഷ്യം വെക്കുക",
+    savedSoFar: "ഇതുവരെ ലാഭിച്ചത്:",
+    goalLabel: "ലക്ഷ്യം:",
+    goalAchieved: "🎉 അഭിനന്ദനങ്ങൾ! ലക്ഷ്യം നേടി",
+    monthlyComp: "പ്രതിമാസ താരതമ്യം",
+    savingStreakLabel: "സമ്പാദ്യ സ്ട്രീക്ക് (മാസങ്ങൾ)",
+    diffLastMonthLabel: "കഴിഞ്ഞ മാസവുമായുള്ള വ്യത്യാസം",
+    lastMonthExpenseLabel: "കഴിഞ്ഞ മാസത്തെ ചെലവ്",
+    spentLessMsg: "✅ ഈ മാസം കഴിഞ്ഞ മാസത്തേക്കാൾ {amount} കുറവാണ് ചെലവഴിച്ചത് — കൊള്ളാം!",
+    spentMoreMsg: "⚠️ ഈ മാസം കഴിഞ്ഞ മാസത്തേക്കാൾ {amount} കൂടുതൽ ചെലവഴിച്ചു.",
+    budgetTitle: "🔔 ബജറ്റ് അലേർട്ട്",
+    budgetSub: "വിഭാഗത്തിന് ബജറ്റ് നിശ്ചയിക്കുക, 80% ആകുമ്പോൾ മുന്നറിയിപ്പ് നേടുക",
+    categoryPlaceholder: "വിഭാഗം",
+    budgetPlaceholder: "₹ ബജറ്റ്",
+    setBudgetBtn: "ബജറ്റ് നിശ്ചയിക്കുക",
+    yearlyProjTitle: "വാർഷിക പ്രവചനം",
+    yearlyProjSub: "ഈ നിരക്കിൽ ഒരു വർഷത്തിൽ ഇത്രയും ലാഭിക്കാം",
+    yearlyProjTip: "{amount} — ഇത്രയും തുക കൊണ്ട് പുതിയ നിക്ഷേപമോ വലിയ സമ്പാദ്യ ലക്ഷ്യമോ പൂർത്തിയാക്കാം!",
+    achievementsTitle: "നേട്ടങ്ങൾ",
+    achFirst: "ആദ്യ എൻട്രി",
+    achFive: "5 എൻട്രികൾ",
+    achCats: "3+ വിഭാഗങ്ങൾ",
+    achStreak: "സമ്പാദ്യ സ്ട്രീക്ക്",
+    achGoal: "ലക്ഷ്യം നേടി",
+    achSmart: "സ്മാർട്ട് സേവർ",
+    heatmapTitle: "📅 ദിവസേനയുള്ള ചെലവ്",
+    low: "കുറവ്",
+    high: "കൂടുതൽ",
+    expensesForDate: "{date} ലെ ചെലവുകൾ:",
+    noExpenseOnDate: "ഈ തീയതിയിൽ ചെലവുകളൊന്നുമില്ല.",
+    reportTitle: "📄 റിപ്പോർട്ട് ഡൗൺലോഡ് അല്ലെങ്കിൽ പങ്കിടുക",
+    reportSub: "മുഴുവൻ മാസത്തെ കണക്ക് PDF/Excel അല്ലെങ്കിൽ WhatsApp-ൽ",
+    excel: "എക്സൽ",
+    pdf: "PDF",
+    share: "പങ്കിടുക",
+    pdfTitle: "വ്യക്തിഗത ചെലവുകൾ",
+    pdfClose: "⬅ തിരികെ പോകുക / അടയ്ക്കുക",
+    pdfCategory: "വിഭാഗം",
+    pdfAmount: "തുക",
+    pdfDate: "തീയതി",
+    pdfFooter: "സൗജന്യമായി നിർമ്മിച്ചത്",
+    waTitle: "ചെലവ് ട്രാക്കർ",
+    waAchieved: "നേടി",
+    waSentVia: "Billgst ചെലവ് ട്രാക്കർ വഴി അയച്ചത്",
+  },
+  pa: {
+    presetToday: "ਅੱਜ",
+    presetThisWeek: "ਇਸ ਹਫ਼ਤੇ",
+    presetThisMonth: "ਇਸ ਮਹੀਨੇ",
+    presetThisYear: "ਇਸ ਸਾਲ",
+    presetCustom: "ਕਸਟਮ",
+    startDate: "ਸ਼ੁਰੂਆਤੀ ਮਿਤੀ",
+    endDate: "ਅੰਤਿਮ ਮਿਤੀ",
+    incomeCardTitle: "ਇਸ ਮਹੀਨੇ ਦੀ ਆਮਦਨ / ਤਨਖਾਹ",
+    incomeStat: "ਆਮਦਨ",
+    expenseStat: "ਖ਼ਰਚ",
+    savingsStat: "ਬੱਚਤ",
+    spentPctSuffix: "% ਖ਼ਰਚ ਹੋਇਆ",
+    savedPctSuffix: "% ਬੱਚਤ",
+    incomeSourcePlaceholder: "ਨੋਟ / ਸਰੋਤ (ਜਿਵੇਂ ਤਨਖਾਹ, ਕਿਰਾਇਆ)",
+    enterAmountPlaceholder: "₹ ਰਕਮ ਦਰਜ ਕਰੋ",
+    addIncomeBtn: "+ ਆਮਦਨ ਸ਼ਾਮਲ ਕਰੋ",
+    incomeLabel: "ਆਮਦਨ / ਤਨਖਾਹ",
+    initialBalance: "ਸ਼ੁਰੂਆਤੀ ਬਕਾਇਆ",
+    grouped: "ਸਮੂਹਬੱਧ",
+    delete: "ਹਟਾਓ",
+    showLess: "ਘੱਟ ਦਿਖਾਓ",
+    viewAll: "ਹੋਰ (ਸਭ ਦੇਖੋ)",
+    confirmDeleteAllIncome: 'ਕੀ ਤੁਸੀਂ ਸੱਚਮੁੱਚ "{source}" ਦੀਆਂ ਸਾਰੀਆਂ ({count}) ਐਂਟਰੀਆਂ ਮਿਟਾਉਣਾ ਚਾਹੁੰਦੇ ਹੋ?',
+    addExpenseTitle: "ਨਵਾਂ ਖ਼ਰਚ ਸ਼ਾਮਲ ਕਰੋ",
+    categoryInputPlaceholder: "ਸ਼੍ਰੇਣੀ ਲਿਖੋ ਜਾਂ ਚੁਣੋ",
+    amountPlaceholder: "₹ ਰਕਮ",
+    addExpenseBtn: "+ ਖ਼ਰਚ ਸ਼ਾਮਲ ਕਰੋ",
+    expenseListTitle: "ਚੁਣੀਆਂ ਗਈਆਂ ਮਿਤੀਆਂ ਦੇ ਖ਼ਰਚੇ",
+    noExpensesYet: "ਅਜੇ ਕੋਈ ਖ਼ਰਚ ਸ਼ਾਮਲ ਨਹੀਂ ਕੀਤਾ ਗਿਆ।",
+    confirmDeleteAllExpense: 'ਕੀ ਤੁਸੀਂ ਸੱਚਮੁੱਚ "{category}" ਦੀਆਂ ਸਾਰੀਆਂ ({count}) ਐਂਟਰੀਆਂ ਮਿਟਾਉਣਾ ਚਾਹੁੰਦੇ ਹੋ?',
+    budgetOverMsg: "{category} ਦਾ ਬਜਟ ਪਾਰ ਹੋ ਗਿਆ! ({spent} / {limit})",
+    budgetNearMsg: "{category} ਦੇ ਬਜਟ ਦਾ 80% ਪੂਰਾ ਹੋ ਗਿਆ ਹੈ।",
+    fixedExpenseTitle: "🔁 ਪੱਕੇ ਮਹੀਨਾਵਾਰ ਖ਼ਰਚੇ",
+    fixedExpenseSub: "ਦੁਕਾਨ ਦਾ ਕਿਰਾਇਆ, ਬਿਜਲੀ ਬਿੱਲ ਆਦਿ ਪੱਕੇ ਖ਼ਰਚੇ ਇੱਕ ਵਾਰ ਸੈੱਟ ਕਰੋ, ਇਹ ਹਰ ਮਹੀਨੇ ਆਪਣੇ ਆਪ ਜੁੜ ਜਾਣਗੇ",
+    fixedNamePlaceholder: "ਨਾਮ (ਜਿਵੇਂ, ਦੁਕਾਨ ਦਾ ਕਿਰਾਇਆ)",
+    addFixedBtn: "+ ਪੱਕਾ ਖ਼ਰਚ ਸ਼ਾਮਲ ਕਰੋ",
+    remove: "ਹਟਾਓ",
+    applyFixedBtn: "ਇਸ ਮਹੀਨੇ ਵਿੱਚ ਸਾਰੇ ਪੱਕੇ ਖ਼ਰਚੇ ਸ਼ਾਮਲ ਕਰੋ",
+    chartTitle: "📊 ਖ਼ਰਚ ਚਾਰਟ",
+    chartSub: "ਤੁਹਾਡਾ ਖ਼ਰਚ ਅਤੇ ਬੱਚਤ ਚਾਰਟ ਵਿੱਚ",
+    daily: "ਰੋਜ਼ਾਨਾ",
+    weekly: "ਹਫ਼ਤਾਵਾਰੀ",
+    monthly: "ਮਹੀਨਾਵਾਰ",
+    yearly: "ਸਾਲਾਨਾ",
+    noChartData: "ਚੁਣੇ ਗਏ ਫਿਲਟਰ ਲਈ ਕੋਈ ਡਾਟਾ ਨਹੀਂ",
+    legendExpense: "ਖ਼ਰਚ",
+    legendSavings: "ਬੱਚਤ",
+    tooltipExpense: "ਖ਼ਰਚ",
+    tooltipSavings: "ਬੱਚਤ",
+    donutTitle: "ਪੈਸਾ ਕਿੱਥੇ ਜਾ ਰਿਹਾ ਹੈ?",
+    totalExpense: "ਕੁੱਲ ਖ਼ਰਚ",
+    aiTitle: "✨ AI ਸੁਝਾਅ",
+    aiSubtitle: "ਤੁਸੀਂ ਕਿੱਥੇ ਜ਼ਿਆਦਾ ਖ਼ਰਚ ਕਰ ਰਹੇ ਹੋ, ਕਿੱਥੇ ਘਟਾ ਸਕਦੇ ਹੋ",
+    aiMore: "📈 ਇੱਥੇ ਸਭ ਤੋਂ ਵੱਧ ਖ਼ਰਚ",
+    aiLess: "📉 ਇੱਥੇ ਘਟਾ ਕੇ ਬੱਚਤ ਕਰ ਸਕਦੇ ਹੋ",
+    aiShareLine: "ਕੁੱਲ ਖ਼ਰਚ ਦਾ {expensePct}% · ਆਮਦਨ ਦਾ {incomePct}%",
+    aiCanSaveBadge: "~{amount} ਬਚਾਏ ਜਾ ਸਕਦੇ ਹਨ",
+    aiAdvicePrefix: "ਹੁਣ ਆਮਦਨ ਦਾ",
+    aiAdviceMid: "ਜਾ ਰਿਹਾ ਹੈ, ਆਦਰਸ਼ ਸੀਮਾ ~",
+    aiAdviceSuffix: " ਤੱਕ ਹੈ। ਇਸ ਸ਼੍ਰੇਣੀ 'ਤੇ ਨਜ਼ਰ ਰੱਖੋ।",
+    goalTitle: "ਬੱਚਤ ਟੀਚਾ",
+    goalPlaceholder: "ਇਸ ਮਹੀਨੇ ਕਿੰਨੀ ਬੱਚਤ ਕਰਨੀ ਹੈ",
+    setGoalBtn: "ਟੀਚਾ ਸੈੱਟ ਕਰੋ",
+    savedSoFar: "ਹੁਣ ਤੱਕ ਬੱਚਤ:",
+    goalLabel: "ਟੀਚਾ:",
+    goalAchieved: "🎉 ਵਧਾਈਆਂ! ਟੀਚਾ ਪੂਰਾ ਹੋ ਗਿਆ",
+    monthlyComp: "ਮਹੀਨਾਵਾਰ ਤੁਲਨਾ",
+    savingStreakLabel: "ਬੱਚਤ ਸਟ੍ਰੀਕ (ਮਹੀਨੇ)",
+    diffLastMonthLabel: "ਪਿਛਲੇ ਮਹੀਨੇ ਨਾਲੋਂ ਫ਼ਰਕ",
+    lastMonthExpenseLabel: "ਪਿਛਲੇ ਮਹੀਨੇ ਦਾ ਖ਼ਰਚ",
+    spentLessMsg: "✅ ਇਸ ਮਹੀਨੇ ਤੁਸੀਂ ਪਿਛਲੇ ਮਹੀਨੇ ਨਾਲੋਂ {amount} ਘੱਟ ਖ਼ਰਚ ਕੀਤਾ — ਵਧੀਆ!",
+    spentMoreMsg: "⚠️ ਇਸ ਮਹੀਨੇ ਤੁਸੀਂ ਪਿਛਲੇ ਮਹੀਨੇ ਨਾਲੋਂ {amount} ਵੱਧ ਖ਼ਰਚ ਕੀਤਾ।",
+    budgetTitle: "🔔 ਬਜਟ ਅਲਰਟ",
+    budgetSub: "ਸ਼੍ਰੇਣੀ ਲਈ ਬਜਟ ਸੈੱਟ ਕਰੋ, 80% 'ਤੇ ਚੇਤਾਵਨੀ ਪਾਓ",
+    categoryPlaceholder: "ਸ਼੍ਰੇਣੀ",
+    budgetPlaceholder: "₹ ਬਜਟ",
+    setBudgetBtn: "ਬਜਟ ਸੈੱਟ ਕਰੋ",
+    yearlyProjTitle: "ਸਾਲਾਨਾ ਅਨੁਮਾਨ",
+    yearlyProjSub: "ਇਸ ਦਰ ਨਾਲ ਤੁਸੀਂ ਇੱਕ ਸਾਲ ਵਿੱਚ ਇੰਨੀ ਬੱਚਤ ਕਰ ਸਕਦੇ ਹੋ",
+    yearlyProjTip: "{amount} — ਇੰਨੇ ਵਿੱਚ ਤੁਸੀਂ ਨਵਾਂ ਨਿਵੇਸ਼ ਜਾਂ ਵੱਡਾ ਬੱਚਤ ਟੀਚਾ ਪੂਰਾ ਕਰ ਸਕਦੇ ਹੋ!",
+    achievementsTitle: "ਪ੍ਰਾਪਤੀਆਂ",
+    achFirst: "ਪਹਿਲੀ ਐਂਟਰੀ",
+    achFive: "5 ਐਂਟਰੀਆਂ",
+    achCats: "3+ ਸ਼੍ਰੇਣੀਆਂ",
+    achStreak: "ਬੱਚਤ ਸਟ੍ਰੀਕ",
+    achGoal: "ਟੀਚਾ ਪੂਰਾ",
+    achSmart: "ਸਮਾਰਟ ਸੇਵਰ",
+    heatmapTitle: "📅 ਦਿਨ ਮੁਤਾਬਕ ਖ਼ਰਚ",
+    low: "ਘੱਟ",
+    high: "ਵੱਧ",
+    expensesForDate: "{date} ਦੇ ਖ਼ਰਚੇ:",
+    noExpenseOnDate: "ਇਸ ਮਿਤੀ ਨੂੰ ਕੋਈ ਖ਼ਰਚ ਨਹੀਂ।",
+    reportTitle: "📄 ਰਿਪੋਰਟ ਡਾਊਨਲੋਡ ਜਾਂ ਸਾਂਝੀ ਕਰੋ",
+    reportSub: "ਪੂਰੇ ਮਹੀਨੇ ਦਾ ਹਿਸਾਬ PDF/Excel ਜਾਂ WhatsApp 'ਤੇ",
+    excel: "ਐਕਸਲ",
+    pdf: "PDF",
+    share: "ਸਾਂਝਾ ਕਰੋ",
+    pdfTitle: "ਨਿੱਜੀ ਖ਼ਰਚੇ",
+    pdfClose: "⬅ ਵਾਪਸ ਜਾਓ / ਬੰਦ ਕਰੋ",
+    pdfCategory: "ਸ਼੍ਰੇਣੀ",
+    pdfAmount: "ਰਕਮ",
+    pdfDate: "ਮਿਤੀ",
+    pdfFooter: "ਮੁਫ਼ਤ ਬਣਾਇਆ ਗਿਆ",
+    waTitle: "ਖ਼ਰਚ ਟਰੈਕਰ",
+    waAchieved: "ਪੂਰਾ ਹੋਇਆ",
+    waSentVia: "Billgst ਖ਼ਰਚ ਟਰੈਕਰ ਰਾਹੀਂ ਭੇਜਿਆ ਗਿਆ",
+  },
 };
-function localT(lang: string, key: string) {
-  if (LOCAL_TRANS[lang] && LOCAL_TRANS[lang][key]) return LOCAL_TRANS[lang][key];
-  if (LOCAL_TRANS['hi'] && LOCAL_TRANS['hi'][key]) return LOCAL_TRANS['hi'][key];
-  return key;
-}
 
 
 /**
@@ -182,8 +1198,16 @@ const S: Record<string, React.CSSProperties> = {
 };
 
 export default function KharchaTrackerAdvanced({ initialData = {} as any, onChange = (d: any) => { }, whatsappNumber = "" }) {
-  const language = useStore((state: any) => state.settings?.language) || "hi";
-  const t = (key: string) => localT(language, key);
+  const lang = useStore((state: any) => state.settings?.language || 'en');
+  const L = LOCAL_I18N[lang] || LOCAL_I18N.en;
+  const TApp: any = (translations as any)[lang] || (translations as any).en || {};
+  const presetLabels: Record<string, string> = {
+    Today: L.presetToday,
+    "This Week": L.presetThisWeek,
+    "This Month": L.presetThisMonth,
+    "This Year": L.presetThisYear,
+    Custom: L.presetCustom,
+  };
   const thisMonth = monthKey();
 
   const todayDate = new Date();
@@ -231,7 +1255,7 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
   const [showAllExpenses, setShowAllExpenses] = useState(false);
 
   const [incomes, setIncomes] = useState<any[]>(
-    initialData.incomes ?? (initialData.income && initialData.income > 0 ? [{ id: uid(), source: "Initial Balance", amount: initialData.income, date: todayDate.toISOString().slice(0, 10) }] : [])
+    initialData.incomes ?? (initialData.income && initialData.income > 0 ? [{ id: uid(), source: L.initialBalance, amount: initialData.income, date: todayDate.toISOString().slice(0, 10) }] : [])
   );
   const filteredIncomes = useMemo(() => incomes.filter((i: any) => {
     if (!i.date) return true;
@@ -377,14 +1401,14 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
 
   const achievements = useMemo(
     () => [
-      { key: "first", label: "Pehli Entry", icon: "🌱", unlocked: expenses.length >= 1 },
-      { key: "five", label: "5 Entries", icon: "📊", unlocked: expenses.length >= 5 },
-      { key: "cats", label: "3+ Category", icon: "📁", unlocked: categories.length >= 3 },
-      { key: "streak", label: "Bachat Streak", icon: "🔥", unlocked: savingStreak >= 2 },
-      { key: "goal", label: "Goal Hit", icon: "🎯", unlocked: savingGoal > 0 && saved >= savingGoal },
-      { key: "smart", label: "Smart Saver", icon: "💎", unlocked: income > 0 && saved / income >= 0.3 },
+      { key: "first", label: L.achFirst, icon: "🌱", unlocked: expenses.length >= 1 },
+      { key: "five", label: L.achFive, icon: "📊", unlocked: expenses.length >= 5 },
+      { key: "cats", label: L.achCats, icon: "📁", unlocked: categories.length >= 3 },
+      { key: "streak", label: L.achStreak, icon: "🔥", unlocked: savingStreak >= 2 },
+      { key: "goal", label: L.achGoal, icon: "🎯", unlocked: savingGoal > 0 && saved >= savingGoal },
+      { key: "smart", label: L.achSmart, icon: "💎", unlocked: income > 0 && saved / income >= 0.3 },
     ],
-    [expenses.length, categories.length, savingStreak, savingGoal, saved, income]
+    [expenses.length, categories.length, savingStreak, savingGoal, saved, income, L]
   );
 
   useEffect(() => {
@@ -395,7 +1419,7 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
   const handleAddIncome = () => {
     const val = Number(incomeInput);
     if (!val || val <= 0) return;
-    setIncomes((prev: any[]) => [...prev, { id: uid(), source: incomeSource.trim() || t('incomeLabel'), amount: val, date: incomeDate }]);
+    setIncomes((prev: any[]) => [...prev, { id: uid(), source: incomeSource.trim() || L.incomeLabel, amount: val, date: incomeDate }]);
     setIncomeInput("");
     setIncomeSource("");
   };
@@ -406,7 +1430,10 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
     if (item.count === 1) {
       handleRemoveIncome(item.id);
     } else {
-      if (window.confirm(`Kya aap sach me "${item.source}" ki saari (${item.count}) entries delete karna chahte hain?`)) {
+      const msg = L.confirmDeleteAllIncome
+        .replace("{source}", item.source)
+        .replace("{count}", String(item.count));
+      if (window.confirm(msg)) {
         setIncomes((prev) => prev.filter((i) => i.source.trim().toLowerCase() !== item.source.trim().toLowerCase()));
       }
     }
@@ -416,8 +1443,8 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
     const limit = budgets[category];
     if (!limit) return null;
     const pct = (spentInCategory / limit) * 100;
-    if (pct >= 100) return { level: "over", message: `${category} ka budget cross ho gaya! (${formatINR(spentInCategory)} / ${formatINR(limit)})` };
-    if (pct >= 80) return { level: "near", message: `${category} budget ke 80% tak pahunch gaye ho.` };
+    if (pct >= 100) return { level: "over", category, spentInCategory, limit };
+    if (pct >= 80) return { level: "near", category, spentInCategory, limit };
     return null;
   };
 
@@ -438,7 +1465,10 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
     if (item.count === 1) {
       handleDeleteExpense(item.id);
     } else {
-      if (window.confirm(`Kya aap sach me "${item.category}" ki saari (${item.count}) entries delete karna chahte hain?`)) {
+      const msg = L.confirmDeleteAllExpense
+        .replace("{category}", item.category)
+        .replace("{count}", String(item.count));
+      if (window.confirm(msg)) {
         setExpenses((prev) => prev.filter((e) => e.category.trim().toLowerCase() !== item.category.trim().toLowerCase()));
       }
     }
@@ -480,36 +1510,36 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
 
   const handleWhatsAppShare = () => {
     const text =
-      `💰 Kharcha Tracker — ${monthLabel(thisMonth)}\n` +
-      `Income: ${formatINR(income)}\n` +
-      `Spent: ${formatINR(totalSpent)}\n` +
-      `Saved: ${formatINR(saved)}\n` +
-      (savingGoal > 0 ? `Goal: ${formatINR(savingGoal)} (${savingGoalPct}% achieved)\n` : "") +
-      `Sent via Billgst Kharcha Tracker`;
+      `💰 ${L.waTitle} — ${monthLabel(thisMonth)}\n` +
+      `${L.incomeStat}: ${formatINR(income)}\n` +
+      `${L.expenseStat}: ${formatINR(totalSpent)}\n` +
+      `${L.savingsStat}: ${formatINR(saved)}\n` +
+      (savingGoal > 0 ? `${L.goalLabel} ${formatINR(savingGoal)} (${savingGoalPct}% ${L.waAchieved})\n` : "") +
+      L.waSentVia;
     window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`, "_blank");
   };
 
   const exportExcel = useCallback(() => {
     const wb = XLSX.utils.book_new();
     const summary = XLSX.utils.aoa_to_sheet([
-      ["Kharcha Tracker Summary", monthLabel(thisMonth)],
+      [`${L.waTitle}`, monthLabel(thisMonth)],
       [],
-      ["Income", income],
-      ["Total Spent", totalSpent],
-      ["Saved", saved],
-      ["Saving Goal", savingGoal],
-      ["Yearly Projection", yearlyProjection],
+      [L.incomeStat, income],
+      [L.totalExpense, totalSpent],
+      [L.savingsStat, saved],
+      [L.goalTitle, savingGoal],
+      [L.yearlyProjTitle, yearlyProjection],
     ]);
     XLSX.utils.book_append_sheet(wb, summary, "Summary");
-    const rows = [["Category", "Amount", "Date"]];
+    const rows = [[L.pdfCategory, L.pdfAmount, L.pdfDate]];
     filteredExpenses.forEach((e) => rows.push([e.category, e.amount, e.date]));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Expenses");
     XLSX.writeFile(wb, `kharcha-tracker-${thisMonth}.xlsx`);
-  }, [income, totalSpent, saved, savingGoal, yearlyProjection, filteredExpenses, thisMonth]);
+  }, [income, totalSpent, saved, savingGoal, yearlyProjection, filteredExpenses, thisMonth, L]);
 
   const exportPDF = useCallback(() => {
     const rows = filteredExpenses.map((e) => `<tr><td>${e.category}</td><td>${formatINR(e.amount)}</td><td>${e.date}</td></tr>`).join("");
-    const html = `<html><head><title>Personal Expenses</title><style>
+    const html = `<html><head><title>${L.pdfTitle}</title><style>
       :root { color-scheme: light; }
       html, body { background-color: #ffffff !important; color: #000000 !important; font-family: Arial, sans-serif; padding: 24px; margin: 0; }
       .summary { margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #eee; }
@@ -521,19 +1551,19 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
       @media print { .no-print { display: none !important; } }
     </style></head><body>
       <div class="no-print">
-        <button class="back-btn" onclick="window.close()">⬅ Go Back / Close</button>
+        <button class="back-btn" onclick="window.close()">${L.pdfClose}</button>
       </div>
-      <h1 style="color: #000000 !important;">Personal Expenses</h1>
+      <h1 style="color: #000000 !important;">${L.pdfTitle}</h1>
       <div class="summary">
-        <span><b>Income:</b> ${formatINR(income)}</span>
-        <span><b>Spent:</b> ${formatINR(totalSpent)}</span>
-        <span><b>Saved:</b> ${formatINR(saved)}</span>
+        <span><b>${L.incomeStat}:</b> ${formatINR(income)}</span>
+        <span><b>${L.expenseStat}:</b> ${formatINR(totalSpent)}</span>
+        <span><b>${L.savingsStat}:</b> ${formatINR(saved)}</span>
       </div>
-      <table><thead><tr><th>Category</th><th>Amount</th><th>Date</th></tr></thead>
+      <table><thead><tr><th>${L.pdfCategory}</th><th>${L.pdfAmount}</th><th>${L.pdfDate}</th></tr></thead>
       <tbody>${rows}</tbody></table>
       <div style="position: fixed; bottom: 10px; left: 0; width: 100%; text-align: center; color: #666; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 40px;">
         <img src="${LOGO_B64}" alt="BillGST Logo" style="height: 16px; width: 16px; object-fit: contain;" />
-        <span>Created for free using <b>BillGST.in</b></span>
+        <span>${L.pdfFooter} <b>BillGST.in</b></span>
       </div>
       </body></html>`;
     const win = window.open("", "_blank");
@@ -543,7 +1573,7 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
     win.focus();
     win.onafterprint = () => win.close();
     win.print();
-  }, [filteredExpenses, income, totalSpent, saved, thisMonth]);
+  }, [filteredExpenses, income, totalSpent, saved, L]);
 
   return (
     <div style={S.page}>
@@ -564,44 +1594,44 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
               cursor: "pointer",
               transition: "0.2s"
             }}
-          >{period}</button>
+          >{presetLabels[period] || period}</button>
         ))}
       </div>
       {showCustomDate && (
         <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
-            <label style={{ fontSize: 11, color: T.textDim }}>Start Date</label>
+            <label style={{ fontSize: 11, color: T.textDim }}>{L.startDate}</label>
             <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} style={S.input} />
           </div>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
-            <label style={{ fontSize: 11, color: T.textDim }}>End Date</label>
+            <label style={{ fontSize: 11, color: T.textDim }}>{L.endDate}</label>
             <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} style={S.input} />
           </div>
         </div>
       )}
 
       {/* Income */}
-      <Card title="This month's income / salary">
+      <Card title={L.incomeCardTitle}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "clamp(4px, 2vw, 16px)", marginBottom: 16, textAlign: "center" }}>
-          <Stat label="Income" value={formatINR(income)} color={T.amber} />
-          <Stat label="Kharcha" value={formatINR(totalSpent)} color={T.rose} />
-          <Stat label="Bachat" value={formatINR(saved)} color={T.emerald} />
+          <Stat label={L.incomeStat} value={formatINR(income)} color={T.amber} />
+          <Stat label={L.expenseStat} value={formatINR(totalSpent)} color={T.rose} />
+          <Stat label={L.savingsStat} value={formatINR(saved)} color={T.emerald} />
         </div>
         <div style={{ marginBottom: 24 }}>
           <SegmentedBar segments={sortedCategories.map(([cat, val]) => ({ value: val as number, color: colorFor(cat, categories) }))} total={income || totalSpent || 1} />
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: T.textDim, marginTop: 4 }}>
-            <span>{spentPct}% kharch hua</span>
-            <span>{100 - spentPct}% bacha</span>
+            <span>{spentPct}{L.spentPctSuffix}</span>
+            <span>{100 - spentPct}{L.savedPctSuffix}</span>
           </div>
         </div>
 
         <div style={S.col}>
-          <input value={incomeSource} onChange={(e) => setIncomeSource(e.target.value)} placeholder="Note / Source (e.g. Salary, Rent)" style={S.input} />
+          <input value={incomeSource} onChange={(e) => setIncomeSource(e.target.value)} placeholder={L.incomeSourcePlaceholder} style={S.input} />
           <div style={S.row}>
-            <input type="number" value={incomeInput} onChange={(e) => setIncomeInput(e.target.value)} placeholder="₹ Enter amount" style={{ ...S.input, flex: 1 }} />
+            <input type="number" value={incomeInput} onChange={(e) => setIncomeInput(e.target.value)} placeholder={L.enterAmountPlaceholder} style={{ ...S.input, flex: 1 }} />
             <input type="date" value={incomeDate} onChange={(e) => setIncomeDate(e.target.value)} style={{ ...S.input, flex: 1 }} />
           </div>
-          <button onClick={handleAddIncome} style={S.gradientBtn}>+ Add Income</button>
+          <button onClick={handleAddIncome} style={S.gradientBtn}>{L.addIncomeBtn}</button>
         </div>
 
         {incomes.length > 0 && (
@@ -610,17 +1640,17 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
               <div key={i.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: T.fieldBg, borderRadius: 12, padding: "10px 16px", fontSize: 14 }}>
                 <div>
                   <p style={{ margin: 0, fontWeight: 500 }}>{i.source} {i.count > 1 && !showAllIncomes ? `(${i.count})` : ""}</p>
-                  <p style={{ margin: 0, fontSize: 12, color: T.textFaint }}>{showAllIncomes ? i.date : "Grouped"}</p>
+                  <p style={{ margin: 0, fontSize: 12, color: T.textFaint }}>{showAllIncomes ? i.date : L.grouped}</p>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <span style={{ color: T.emerald }}>+{formatINR(i.amount)}</span>
-                  <button onClick={() => showAllIncomes ? handleRemoveIncome(i.id) : handleRemoveGroupedIncome(i)} style={S.smallDelete}>{t('delete')}</button>
+                  <button onClick={() => showAllIncomes ? handleRemoveIncome(i.id) : handleRemoveGroupedIncome(i)} style={S.smallDelete}>{TApp.delete || L.delete}</button>
                 </div>
               </div>
             ))}
             {(groupedIncomes.length > 3 || showAllIncomes || incomes.length !== groupedIncomes.length) && (
               <button onClick={() => setShowAllIncomes(!showAllIncomes)} style={{ ...S.outlineBtn, marginTop: 8 }}>
-                {showAllIncomes ? "Show Less" : "More (View All)"}
+                {showAllIncomes ? L.showLess : L.viewAll}
               </button>
             )}
           </div>
@@ -628,37 +1658,37 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
       </Card>
 
       {/* Add expense */}
-      <Card title={t('addExpenseTitle')}>
+      <Card title={L.addExpenseTitle}>
         <div style={S.col}>
-          <input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="Type or select category" style={S.input} />
+          <input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder={L.categoryInputPlaceholder} style={S.input} />
           <div style={S.row}>
-            <input type="number" value={newAmount} onChange={(e) => setNewAmount(e.target.value)} placeholder="₹ Amount" style={{ ...S.input, flex: 1 }} />
+            <input type="number" value={newAmount} onChange={(e) => setNewAmount(e.target.value)} placeholder={L.amountPlaceholder} style={{ ...S.input, flex: 1 }} />
             <input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} style={{ ...S.input, flex: 1 }} />
           </div>
-          <button onClick={handleAddExpense} style={S.gradientBtn}>+ Add Kharcha</button>
+          <button onClick={handleAddExpense} style={S.gradientBtn}>{L.addExpenseBtn}</button>
         </div>
       </Card>
 
-      <Card title={t('expenseListTitle')}>
+      <Card title={L.expenseListTitle}>
         {filteredExpenses.length === 0 ? (
-          <p style={{ fontSize: 14, color: T.textDim, margin: 0 }}>Abhi koi kharcha add nahi hua.</p>
+          <p style={{ fontSize: 14, color: T.textDim, margin: 0 }}>{L.noExpensesYet}</p>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {displayedExpenses.map((e: any) => (
               <div key={e.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: T.fieldBg, borderRadius: 12, padding: "10px 16px", fontSize: 14 }}>
                 <div>
                   <p style={{ margin: 0, fontWeight: 500 }}>{e.category} {e.count > 1 && !showAllExpenses ? `(${e.count})` : ""}</p>
-                  <p style={{ margin: 0, fontSize: 12, color: T.textFaint }}>{showAllExpenses ? e.date : "Grouped"}</p>
+                  <p style={{ margin: 0, fontSize: 12, color: T.textFaint }}>{showAllExpenses ? e.date : L.grouped}</p>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <span>{formatINR(e.amount)}</span>
-                  <button onClick={() => showAllExpenses ? handleDeleteExpense(e.id) : handleDeleteGroupedExpense(e)} style={S.smallDelete}>{t('delete')}</button>
+                  <button onClick={() => showAllExpenses ? handleDeleteExpense(e.id) : handleDeleteGroupedExpense(e)} style={S.smallDelete}>{TApp.delete || L.delete}</button>
                 </div>
               </div>
             ))}
             {(groupedExpenses.length > 3 || showAllExpenses || filteredExpenses.length !== groupedExpenses.length) && (
               <button onClick={() => setShowAllExpenses(!showAllExpenses)} style={{ ...S.outlineBtn, marginTop: 8 }}>
-                {showAllExpenses ? "Show Less" : "More (View All)"}
+                {showAllExpenses ? L.showLess : L.viewAll}
               </button>
             )}
           </div>
@@ -667,32 +1697,37 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
 
       {budgetWarning && (
         <div style={{ borderRadius: 12, padding: "12px 16px", fontSize: 13, background: budgetWarning.level === "over" ? T.roseSoft : T.amberSoft, color: budgetWarning.level === "over" ? T.rose : T.amber, border: `1px solid ${budgetWarning.level === "over" ? "rgba(251,113,133,0.3)" : "rgba(245,179,1,0.3)"}` }}>
-          {budgetWarning.message}
+          {budgetWarning.level === "over"
+            ? L.budgetOverMsg
+                .replace("{category}", budgetWarning.category)
+                .replace("{spent}", formatINR(budgetWarning.spentInCategory))
+                .replace("{limit}", formatINR(budgetWarning.limit))
+            : L.budgetNearMsg.replace("{category}", budgetWarning.category)}
         </div>
       )}
 
       {/* Fixed expenses */}
-      <Card title={t('fixedExpenseTitle')} subtitle={t('fixedExpenseSub')}>
+      <Card title={L.fixedExpenseTitle} subtitle={L.fixedExpenseSub}>
         <div style={S.col}>
-          <input value={fixedName} onChange={(e) => setFixedName(e.target.value)} placeholder="Name (e.g., Shop Rent)" style={S.input} />
-          <input type="number" value={fixedAmount} onChange={(e) => setFixedAmount(e.target.value)} placeholder="₹ Amount" style={S.input} />
-          <button onClick={handleAddFixed} style={S.gradientBtn}>+ Add Fixed Expense</button>
+          <input value={fixedName} onChange={(e) => setFixedName(e.target.value)} placeholder={L.fixedNamePlaceholder} style={S.input} />
+          <input type="number" value={fixedAmount} onChange={(e) => setFixedAmount(e.target.value)} placeholder={L.amountPlaceholder} style={S.input} />
+          <button onClick={handleAddFixed} style={S.gradientBtn}>{L.addFixedBtn}</button>
           {fixedExpenses.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingTop: 8 }}>
               {fixedExpenses.map((f) => (
                 <div key={f.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: T.fieldBg, borderRadius: 12, padding: "10px 16px", fontSize: 14 }}>
                   <span>{f.name} — {formatINR(f.amount)}</span>
-                  <button onClick={() => handleRemoveFixed(f.id)} style={S.smallDelete}>Remove</button>
+                  <button onClick={() => handleRemoveFixed(f.id)} style={S.smallDelete}>{L.remove}</button>
                 </div>
               ))}
-              <button onClick={handleApplyFixedToThisMonth} style={S.outlineBtn}>Add all fixed expenses to this month</button>
+              <button onClick={handleApplyFixedToThisMonth} style={S.outlineBtn}>{L.applyFixedBtn}</button>
             </div>
           )}
         </div>
       </Card>
 
       {/* Spending trend chart */}
-      <Card title={t('chartTitle')} subtitle={t('chartSub')}>
+      <Card title={L.chartTitle} subtitle={L.chartSub}>
         {/* Filter Toggle */}
         <div style={{ display: "flex", gap: 8, marginBottom: 16, background: "rgba(255,255,255,0.05)", padding: 4, borderRadius: 12 }}>
           {['daily', 'weekly', 'monthly', 'yearly'].map((f) => (
@@ -713,22 +1748,22 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
                 transition: "all 0.2s"
               }}
             >
-              {f}
+              {TApp[f] || L[f]}
             </button>
           ))}
         </div>
-        <CandleChart data={candleChartData} />
+        <CandleChart data={candleChartData} noDataText={L.noChartData} expenseLabel={L.tooltipExpense} savingsLabel={L.tooltipSavings} />
         <div style={{ display: "flex", justifyContent: "center", gap: 24, marginTop: 16, fontSize: 13, color: T.textDim }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: 3, background: "#fb7185" }} /> Kharcha (Expense)</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: 3, background: "#34d399" }} /> Bachat (Savings)</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: 3, background: "#fb7185" }} /> {L.legendExpense}</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: 3, background: "#34d399" }} /> {L.legendSavings}</span>
         </div>
       </Card>
 
       {/* Donut breakdown */}
       {sortedCategories.length > 0 && (
-        <Card title={t('donutTitle')}>
+        <Card title={L.donutTitle}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-            <Donut segments={sortedCategories.map(([cat, val]) => ({ value: val as number, color: colorFor(cat, categories) }))} total={totalSpent} centerLabel={formatINR(totalSpent)} centerSub="Total Kharcha" />
+            <Donut segments={sortedCategories.map(([cat, val]) => ({ value: val as number, color: colorFor(cat, categories) }))} total={totalSpent} centerLabel={formatINR(totalSpent)} centerSub={L.totalExpense} />
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 16px", marginTop: 20, fontSize: 13 }}>
               {sortedCategories.map(([cat, val]) => (
                 <span key={cat} style={{ display: "flex", alignItems: "center", gap: 6, color: T.textDim }}>
@@ -754,24 +1789,27 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
 
       {/* AI Suggestions */}
       {sortedCategories.length > 0 && income > 0 && (
-        <Card title={t('aiTitle')} subtitle={t('aiSubtitle')}>
-          <p style={{ fontSize: 11, letterSpacing: 0.5, textTransform: "uppercase", color: T.textFaint, marginBottom: 12 }}>{t('aiMore')}</p>
+        <Card title={L.aiTitle} subtitle={L.aiSubtitle}>
+          <p style={{ fontSize: 11, letterSpacing: 0.5, textTransform: "uppercase", color: T.textFaint, marginBottom: 12 }}>{L.aiMore}</p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {sortedCategories.slice(0, 3).map(([cat, val], idx) => {
               const pctOfIncome = Math.round(((val as number) / income) * 100);
+              const pctOfExpense = Math.round(((val as number) / totalSpent) * 100);
               return (
                 <div key={cat} style={{ display: "flex", alignItems: "flex-start", gap: 12, background: T.fieldBg, borderRadius: 12, padding: "12px 16px" }}>
                   <span style={{ width: 24, height: 24, minWidth: 24, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%", background: T.amber, color: "#171100", fontSize: 12, fontWeight: 700 }}>{idx + 1}</span>
                   <div style={{ flex: 1 }}>
                     <p style={{ margin: 0, fontSize: 14, fontWeight: 500 }}>{cat}</p>
-                    <p style={{ margin: "2px 0 0 0", fontSize: 12, color: T.textDim }}>Total kharche ka {Math.round(((val as number) / totalSpent) * 100)}% · Income ka {pctOfIncome}%</p>
+                    <p style={{ margin: "2px 0 0 0", fontSize: 12, color: T.textDim }}>
+                      {L.aiShareLine.replace("{expensePct}", String(pctOfExpense)).replace("{incomePct}", String(pctOfIncome))}
+                    </p>
                   </div>
                   <span style={{ fontWeight: 600, fontSize: 14 }}>{formatINR(val as number)}</span>
                 </div>
               );
             })}
           </div>
-          <p style={{ fontSize: 11, letterSpacing: 0.5, textTransform: "uppercase", color: T.textFaint, margin: "20px 0 12px 0" }}>{t('aiLess')}</p>
+          <p style={{ fontSize: 11, letterSpacing: 0.5, textTransform: "uppercase", color: T.textFaint, margin: "20px 0 12px 0" }}>{L.aiLess}</p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {sortedCategories.slice(0, 3).map(([cat, val]) => {
               const idealPct = idealPctFor(cat);
@@ -781,10 +1819,10 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
                 <div key={cat} style={{ background: T.fieldBg, borderRadius: 12, padding: "12px 16px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: 14, fontWeight: 500 }}>{cat}</span>
-                    {canSave > 0 && <span style={{ fontSize: 11, background: T.emeraldSoft, color: T.emerald, padding: "4px 10px", borderRadius: 999 }}>~{formatINR(canSave)} bach sakte hain</span>}
+                    {canSave > 0 && <span style={{ fontSize: 11, background: T.emeraldSoft, color: T.emerald, padding: "4px 10px", borderRadius: 999 }}>{L.aiCanSaveBadge.replace("{amount}", formatINR(canSave))}</span>}
                   </div>
                   <p style={{ margin: "6px 0 0 0", fontSize: 12, color: T.textDim, lineHeight: 1.5 }}>
-                    Abhi income ka <b>{currentPct}%</b> ja raha hai, ideal range ~{idealPct}% tak hai. Is category ka kharcha track karte rahein.
+                    {L.aiAdvicePrefix} <b>{currentPct}%</b> {L.aiAdviceMid}{idealPct}%{L.aiAdviceSuffix}
                   </p>
                 </div>
               );
@@ -794,21 +1832,21 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
       )}
 
       {/* Saving goal */}
-      <Card title={t('goalTitle')}>
+      <Card title={L.goalTitle}>
         <div style={S.row}>
-          <input type="number" value={savingGoalInput} onChange={(e) => setSavingGoalInput(e.target.value)} placeholder="How much to save this month" style={{ ...S.input, flex: 1 }} />
-          <button onClick={handleSetGoal} style={S.goldBtn}>Set Goal</button>
+          <input type="number" value={savingGoalInput} onChange={(e) => setSavingGoalInput(e.target.value)} placeholder={L.goalPlaceholder} style={{ ...S.input, flex: 1 }} />
+          <button onClick={handleSetGoal} style={S.goldBtn}>{L.setGoalBtn}</button>
         </div>
         {savingGoal > 0 && (
           <div style={{ marginTop: 16 }}>
             <ProgressBar pct={savingGoalPct} color={savingGoalPct >= 100 ? T.emerald : T.amber} />
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, marginTop: 8, color: T.textDim }}>
-              <span>Saved so far: <b style={{ color: T.amber }}>{formatINR(saved)}</b></span>
-              <span>Goal: <b style={{ color: T.amber }}>{formatINR(savingGoal)}</b></span>
+              <span>{L.savedSoFar} <b style={{ color: T.amber }}>{formatINR(saved)}</b></span>
+              <span>{L.goalLabel} <b style={{ color: T.amber }}>{formatINR(savingGoal)}</b></span>
             </div>
             {saved >= savingGoal && (
               <div style={{ marginTop: 12, background: T.emeraldSoft, border: "1px solid rgba(52,211,153,0.3)", color: T.emerald, fontSize: 13, borderRadius: 12, padding: "10px 16px" }}>
-                🎉 Badhai ho! Goal achieve kar liya
+                {L.goalAchieved}
               </div>
             )}
           </div>
@@ -816,21 +1854,21 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
       </Card>
 
       {/* Monthly comparison */}
-      <Card title={t('monthlyComp')}>
+      <Card title={L.monthlyComp}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, textAlign: "center" }}>
           <div style={{ background: T.fieldBg, borderRadius: 12, padding: "16px 0" }}>
             <p style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>🔥 {savingStreak}</p>
-            <p style={{ margin: "4px 0 0 0", fontSize: 12, color: T.textDim }}>Saving Streak (months)</p>
+            <p style={{ margin: "4px 0 0 0", fontSize: 12, color: T.textDim }}>{L.savingStreakLabel}</p>
           </div>
           <div style={{ background: T.fieldBg, borderRadius: 12, padding: "16px 0" }}>
             <p style={{ margin: 0, fontSize: 24, fontWeight: 700, color: diffFromLastMonth == null ? T.textFaint : diffFromLastMonth >= 0 ? T.emerald : T.rose }}>
               {diffFromLastMonth == null ? "—" : `${diffFromLastMonth >= 0 ? "-" : "+"}${formatINR(Math.abs(diffFromLastMonth))}`}
             </p>
-            <p style={{ margin: "4px 0 0 0", fontSize: 12, color: T.textDim }}>Difference from Last Month</p>
+            <p style={{ margin: "4px 0 0 0", fontSize: 12, color: T.textDim }}>{L.diffLastMonthLabel}</p>
           </div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 16, fontSize: 14 }}>
-          <span style={{ color: T.textDim }}>Last month's expense</span>
+          <span style={{ color: T.textDim }}>{L.lastMonthExpenseLabel}</span>
           <input
             type="number"
             defaultValue={lastMonthExpense || ""}
@@ -841,22 +1879,22 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
         {diffFromLastMonth != null && (
           <div style={{ marginTop: 16, fontSize: 13, borderRadius: 12, padding: "12px 16px", background: diffFromLastMonth >= 0 ? T.emeraldSoft : T.roseSoft, color: diffFromLastMonth >= 0 ? T.emerald : T.rose, border: `1px solid ${diffFromLastMonth >= 0 ? "rgba(52,211,153,0.3)" : "rgba(251,113,133,0.3)"}` }}>
             {diffFromLastMonth >= 0
-              ? `✅ Is mahine aapne pichle mahine se ${formatINR(diffFromLastMonth)} kam kharcha kiya — badhiya ja rahe ho!`
-              : `⚠️ Is mahine aapne pichle mahine se ${formatINR(Math.abs(diffFromLastMonth))} zyada kharcha kiya.`}
+              ? L.spentLessMsg.replace("{amount}", formatINR(diffFromLastMonth))
+              : L.spentMoreMsg.replace("{amount}", formatINR(Math.abs(diffFromLastMonth)))}
           </div>
         )}
       </Card>
 
 
       {/* Budget alert */}
-      <Card title={t('budgetTitle')} subtitle="Set budget for category, get warned at 80%">
+      <Card title={L.budgetTitle} subtitle={L.budgetSub}>
         <div style={S.col}>
-          <input value={budgetCategory} onChange={(e) => setBudgetCategory(e.target.value)} placeholder="Category" list="tracker-categories" style={S.input} />
+          <input value={budgetCategory} onChange={(e) => setBudgetCategory(e.target.value)} placeholder={L.categoryPlaceholder} list="tracker-categories" style={S.input} />
           <datalist id="tracker-categories">
             {categories.map((c) => <option key={c} value={c} />)}
           </datalist>
-          <input type="number" value={budgetAmount} onChange={(e) => setBudgetAmount(e.target.value)} placeholder="₹ Budget" style={S.input} />
-          <button onClick={handleSetBudget} style={S.gradientBtn}>Set Budget</button>
+          <input type="number" value={budgetAmount} onChange={(e) => setBudgetAmount(e.target.value)} placeholder={L.budgetPlaceholder} style={S.input} />
+          <button onClick={handleSetBudget} style={S.gradientBtn}>{L.setBudgetBtn}</button>
         </div>
         {categories.filter((c) => budgets[c]).length > 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
@@ -881,16 +1919,16 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
       </Card>
 
       {/* Yearly projection */}
-      <Card title="Yearly projection">
+      <Card title={L.yearlyProjTitle}>
         <p style={{ fontSize: 32, fontWeight: 700, color: T.amber, textAlign: "center", margin: 0 }}>{formatINR(yearlyProjection)}</p>
-        <p style={{ fontSize: 13, color: T.textDim, textAlign: "center", margin: "4px 0 0 0" }}>At this rate, you can save this much in a year</p>
+        <p style={{ fontSize: 13, color: T.textDim, textAlign: "center", margin: "4px 0 0 0" }}>{L.yearlyProjSub}</p>
         <div style={{ marginTop: 16, background: T.fieldBg, border: `1px solid ${T.fieldBorder}`, borderRadius: 12, padding: "12px 16px", fontSize: 13, color: T.textDim, lineHeight: 1.5 }}>
-          {formatINR(yearlyProjection)} — itne mein aap naya investment ya bada saving goal poora kar sakte hain!
+          {L.yearlyProjTip.replace("{amount}", formatINR(yearlyProjection))}
         </div>
       </Card>
 
       {/* Achievements */}
-      <Card title={t('achievementsTitle')}>
+      <Card title={L.achievementsTitle}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12 }}>
           {achievements.map((a) => (
             <div key={a.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", borderRadius: 12, padding: "20px 8px", border: `1px solid ${a.unlocked ? "rgba(245,179,1,0.5)" : T.fieldBorder}`, background: a.unlocked ? T.amberSoft : T.fieldBg, opacity: a.unlocked ? 1 : 0.4 }}>
@@ -902,7 +1940,7 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
       </Card>
 
       {/* Day-wise heatmap */}
-      <Card title={t('heatmapTitle')}>
+      <Card title={L.heatmapTitle}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 6 }}>
           {dayWise.map(({ day, total }) => {
             const intensity = total === 0 ? 0 : Math.ceil((total / maxDay) * 3);
@@ -922,17 +1960,17 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
           })}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 16, fontSize: 12, color: T.textDim }}>
-          <span>Low</span>
+          <span>{L.low}</span>
           {[T.fieldBg, "#312e81", "#4338ca", T.amber].map((c) => (
             <span key={c} style={{ width: 16, height: 16, borderRadius: 4, background: c }} />
           ))}
-          <span>High</span>
+          <span>{L.high}</span>
         </div>
         {selectedHeatmapDate && (
           <div style={{ marginTop: 16, paddingTop: 16, borderTop: `1px solid ${T.fieldBorder}` }}>
-            <p style={{ margin: "0 0 12px 0", fontSize: 14, fontWeight: 600, color: T.text }}>Kharche for {selectedHeatmapDate}:</p>
+            <p style={{ margin: "0 0 12px 0", fontSize: 14, fontWeight: 600, color: T.text }}>{L.expensesForDate.replace("{date}", selectedHeatmapDate)}</p>
             {expenses.filter((e: any) => e.date === selectedHeatmapDate).length === 0 ? (
-              <p style={{ fontSize: 12, color: T.textDim }}>No kharcha on this date.</p>
+              <p style={{ fontSize: 12, color: T.textDim }}>{L.noExpenseOnDate}</p>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {expenses.filter((e: any) => e.date === selectedHeatmapDate).map((e: any) => (
@@ -940,7 +1978,7 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
                     <span>{e.category}</span>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                       <span style={{ color: T.rose }}>{formatINR(e.amount)}</span>
-                      <button onClick={(ev) => { ev.stopPropagation(); handleDeleteExpense(e.id); }} style={S.smallDelete}>{t('delete')}</button>
+                      <button onClick={(ev) => { ev.stopPropagation(); handleDeleteExpense(e.id); }} style={S.smallDelete}>{TApp.delete || L.delete}</button>
                     </div>
                   </div>
                 ))}
@@ -954,16 +1992,16 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
 
 
       {/* Report download & Share */}
-      <Card title={t('reportTitle')} subtitle={t('reportSub')}>
+      <Card title={L.reportTitle} subtitle={L.reportSub}>
         <div style={{ display: "flex", gap: 12 }}>
           <button onClick={exportExcel} style={{ flex: 1, background: T.emeraldSoft, border: "1px solid rgba(52,211,153,0.3)", color: T.emerald, borderRadius: 12, padding: "14px 4px", fontWeight: 600, fontSize: 13, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-            <span style={{ fontSize: 20 }}>📄</span> <span>Excel</span>
+            <span style={{ fontSize: 20 }}>📄</span> <span>{TApp.excel || L.excel}</span>
           </button>
           <button onClick={exportPDF} style={{ flex: 1, background: `linear-gradient(90deg, ${T.gradFrom}, ${T.gradTo})`, color: "#fff", fontWeight: 700, border: "none", borderRadius: 12, padding: "14px 4px", fontSize: 13, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-            <span style={{ fontSize: 20 }}>⬇️</span> <span>PDF</span>
+            <span style={{ fontSize: 20 }}>⬇️</span> <span>{L.pdf}</span>
           </button>
           <button onClick={handleWhatsAppShare} style={{ flex: 1, background: "#22c55e", color: "#06210f", fontWeight: 700, border: "none", borderRadius: 12, padding: "14px 4px", fontSize: 13, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-            <span style={{ fontSize: 20 }}>📤</span> <span>Share</span>
+            <span style={{ fontSize: 20 }}>📤</span> <span>{TApp.share || L.share}</span>
           </button>
         </div>
       </Card>
@@ -1022,9 +2060,9 @@ function Donut({ segments, total, centerLabel, centerSub }: any) {
     </div>
   );
 }
-function CandleChart({ data }: any) {
+function CandleChart({ data, noDataText, expenseLabel, savingsLabel }: any) {
   const [activeChartPop, setActiveChartPop] = React.useState<number | null>(null);
-  if (!data || data.length === 0) return <div style={{ color: T.textDim, fontSize: 13, textAlign: 'center', padding: 20 }}>No data for selected filter</div>;
+  if (!data || data.length === 0) return <div style={{ color: T.textDim, fontSize: 13, textAlign: 'center', padding: 20 }}>{noDataText}</div>;
 
   const width = Math.max(340, data.length * 45);
   const height = 220;
@@ -1095,8 +2133,8 @@ function CandleChart({ data }: any) {
               {activeChartPop === i && (
                 <g>
                   <rect x={Math.max(padding.left, Math.min(centerX - 50, width - padding.right - 100))} y={padding.top - 15} width={100} height={44} rx={6} fill="#1e293b" stroke="#334155" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.3))" />
-                  <text x={Math.max(padding.left + 50, Math.min(centerX, width - padding.right - 50))} y={padding.top} textAnchor="middle" fontSize="11" fill="#fb7185" fontWeight="600">Kharcha: {formatINR(spent)}</text>
-                  <text x={Math.max(padding.left + 50, Math.min(centerX, width - padding.right - 50))} y={padding.top + 16} textAnchor="middle" fontSize="11" fill="#34d399" fontWeight="600">Bachat: {formatINR(saved)}</text>
+                  <text x={Math.max(padding.left + 50, Math.min(centerX, width - padding.right - 50))} y={padding.top} textAnchor="middle" fontSize="11" fill="#fb7185" fontWeight="600">{expenseLabel}: {formatINR(spent)}</text>
+                  <text x={Math.max(padding.left + 50, Math.min(centerX, width - padding.right - 50))} y={padding.top + 16} textAnchor="middle" fontSize="11" fill="#34d399" fontWeight="600">{savingsLabel}: {formatINR(saved)}</text>
                 </g>
               )}
             </g>

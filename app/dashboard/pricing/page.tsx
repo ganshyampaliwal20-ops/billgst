@@ -2,6 +2,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useStore } from '../../../lib/store';
+import { translations } from '../../../lib/translations';
 import { FaTimes } from 'react-icons/fa';
 import QRCode from 'qrcode';
 import toast from 'react-hot-toast';
@@ -16,7 +18,9 @@ export default function PricingPage() {
     const [loading, setLoading] = useState(false);
     const [transactionId, setTransactionId] = useState('');
 
-    useEffect(() => {
+    const { settings } = useStore();
+    const t = (translations as any)[settings?.language || 'en'] || translations.en;
+useEffect(() => {
         const script = document.createElement('script');
         script.src = 'https://checkout.razorpay.com/v1/checkout.js';
         script.async = true;
@@ -262,26 +266,26 @@ export default function PricingPage() {
 
                 .trust-row {
                   display: flex; align-items: center; justify-content: center;
-                  gap: 20px; flex-wrap: wrap;
-                  margin-bottom: 0;
+                  gap: 24px; flex-wrap: wrap;
+                  margin-bottom: 16px;
                 }
                 .trust-item {
                   display: flex; align-items: center; gap: 6px;
-                  font-size: 12px; color: var(--ink3); font-weight: 500;
+                  font-size: 13px; color: var(--ink3); font-weight: 500;
                 }
                 .trust-icon { font-size: 14px; }
 
                 .plans-section {
                   position: relative; z-index: 1;
-                  max-width: 1080px;
+                  max-width: 1220px;
                   margin: 0 auto;
-                  padding: 5px 24px 80px;
+                  padding: 36px 32px 80px;
                 }
 
                 .plans-grid {
                   display: grid;
                   grid-template-columns: repeat(4,1fr);
-                  gap: 14px;
+                  gap: 24px;
                   align-items: stretch;
                 }
 
@@ -289,7 +293,7 @@ export default function PricingPage() {
                   background: var(--white);
                   border: 1px solid var(--border);
                   border-radius: var(--radius);
-                  padding: 26px 22px 22px;
+                  padding: 30px 24px 24px;
                   display: flex;
                   flex-direction: column;
                   position: relative;
@@ -328,12 +332,12 @@ export default function PricingPage() {
 
                 .featured-badge {
                   position: absolute;
-                  top: -14px; left: 50%; transform: translateX(-50%);
+                  top: -13px; left: 16px;
                   background: #0f172a;
                   color: #fff;
                   font-family: 'Bricolage Grotesque', sans-serif;
                   font-size: 11px; font-weight: 700;
-                  padding: 5px 16px;
+                  padding: 4px 12px;
                   border-radius: 99px;
                   white-space: nowrap;
                   box-shadow: 0 4px 16px rgba(108,46,247,0.4);
@@ -514,26 +518,23 @@ export default function PricingPage() {
 
             <div className="pricing-container">
                 <div className="hero">
-                    <div className="logo-chip">
-                        <div className="logo-chip-icon" style={{ background: 'transparent' }}>
-                            <img src="/logo.png" alt="BillGST Logo" style={{ width: '28px', height: '28px', borderRadius: '8px', objectFit: 'contain' }} />
-                        </div>
-                        <span className="logo-chip-name">BillGST</span>
+                    <div className="logo-chip" style={{ padding: '6px 14px' }}>
+                        <img src="/logo-full.jpg" alt="BillGST Logo" style={{ height: '32px', width: 'auto', objectFit: 'contain', borderRadius: '6px' }} />
                     </div>
 
                     <div className="hero-eyebrow">
                         <span className="hero-eyebrow-dot"></span>
-                        Limited Time Offer — Abhi upgrade karein
+                        {t.pricingLimitedOffer}
                     </div>
 
-                    <h1>Simple plans,<br /><em>powerful</em> features</h1>
-                    <p className="hero-sub">Koi hidden charge nahi. Koi contract nahi. Bas apna business badhao — baaki sab hum dekhenge.</p>
+                    <h1>{t.pricingHeroTitle}</h1>
+                    <p className="hero-sub">{t.pricingHeroSub}</p>
 
                     <div className="trust-row">
-                        <div className="trust-item"><span className="trust-icon">🔒</span> Secure Payment</div>
-                        <div className="trust-item"><span className="trust-icon">↩</span> Cancel Anytime</div>
-                        <div className="trust-item"><span className="trust-icon">⚡</span> Instant Activation</div>
-                        <div className="trust-item"><span className="trust-icon">🇮🇳</span> Made in India</div>
+                        <div className="trust-item"><span className="trust-icon">🔒</span> {t.pricingSecure}</div>
+                        <div className="trust-item"><span className="trust-icon">↩</span> {t.pricingCancelAnytime}</div>
+                        <div className="trust-item"><span className="trust-icon">⚡</span> {t.pricingInstantActivation}</div>
+                        <div className="trust-item"><span className="trust-icon">🇮🇳</span> {t.pricingMadeInIndia}</div>
                     </div>
                 </div>
 
@@ -548,15 +549,15 @@ export default function PricingPage() {
                                         <path d="M16 3H8a2 2 0 00-2 2v2h12V5a2 2 0 00-2-2z" />
                                     </svg>
                                 </div>
-                                <div className="plan-name">Free</div>
-                                <div className="plan-desc">Shuruat karne ke liye</div>
+                                <div className="plan-name">{t.planFreeName}</div>
+                                <div className="plan-desc">{t.planFreeDesc}</div>
                             </div>
 
                             <div className="price-block">
                                 <div className="price-main">
                                     <span className="price-sym">₹</span>
                                     <span className="price-num">0</span>
-                                    <span className="price-per">/month</span>
+                                    <span className="price-per">{t.pricingPerMonth}</span>
                                 </div>
                             </div>
 
@@ -565,29 +566,29 @@ export default function PricingPage() {
                             <ul className="feats3">
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    30 Invoices & Quotes / mo
+                                    {t.featFreeInvoices}
                                 </li>
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    Single Device Access
+                                    {t.featFreeSingleDevice}
                                 </li>
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    BillGST Watermark on PDF
+                                    {t.featFreeWatermark}
                                 </li>
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    UPI QR Code (1 Month Free)
+                                    {t.featFreeUpiQr}
                                 </li>
                                 <li className="feat3">
                                     <span className="feat3-icon no"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg></span>
-                                    Priority Support
+                                    {t.featFreePrioritySupport}
                                 </li>
                             </ul>
 
                             {currentPlan === 'FREE' ? (
                                 <div className="active-indicator">
-                                    <span className="active-dot"></span> Current Plan
+                                    <span className="active-dot"></span> {t.planCurrentPlan}
                                 </div>
                             ) : (
                                 <div style={{ padding: '22px' }}></div>
@@ -596,7 +597,7 @@ export default function PricingPage() {
 
                         {/* BASIC STARTER */}
                         <div className="plan">
-                            <div className="discount-badge">70% OFF</div>
+                            <div className="discount-badge">{t.pricingOff70}</div>
                             <div className="plan-header">
                                 <div className="plan-icon-wrap" style={{ background: '#eef1ff' }}>
                                     <svg viewBox="0 0 24 24" fill="none" stroke="#1a56ff" strokeWidth="1.8">
@@ -604,19 +605,19 @@ export default function PricingPage() {
                                         <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
                                     </svg>
                                 </div>
-                                <div className="plan-name">Basic Starter</div>
-                                <div className="plan-desc">Chhote business ke liye</div>
+                                <div className="plan-name">{t.planBasicName} Starter</div>
+                                <div className="plan-desc">{t.planBasicDesc}</div>
                             </div>
 
                             <div className="price-block">
                                 <div className="original-price">
                                     <span className="strikethrough">₹199</span>
-                                    <span className="save-tag">Save ₹100</span>
+                                    <span className="save-tag">{t.pricingSave} ₹100</span>
                                 </div>
                                 <div className="price-main">
                                     <span className="price-sym" style={{ color: '#1a56ff' }}>₹</span>
                                     <span className="price-num" style={{ color: '#1a56ff' }}>99</span>
-                                    <span className="price-per">/month</span>
+                                    <span className="price-per">{t.pricingPerMonth}</span>
                                 </div>
                             </div>
 
@@ -625,29 +626,29 @@ export default function PricingPage() {
                             <ul className="feats3">
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    Unlimited Invoices & Quotes
+                                    {t.featBasicUnlimited}
                                 </li>
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    No BillGST Watermark
+                                    {t.featBasicNoWatermark}
                                 </li>
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    Invoice UPI QR Code
+                                    {t.featBasicUpiQr}
                                 </li>
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    Basic Inventory Management
+                                    {t.featBasicInventory}
                                 </li>
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    Priority WhatsApp Support
+                                    {t.featBasicWhatsApp}
                                 </li>
                             </ul>
 
                             {currentPlan === 'BASIC_30' ? (
                                 <div className="active-indicator">
-                                    <span className="active-dot"></span> Active Plan
+                                    <span className="active-dot"></span> {t.planActivePlan}
                                 </div>
                             ) : (
                                 <button
@@ -655,15 +656,15 @@ export default function PricingPage() {
                                     disabled={transactionId === 'PENDING_REVIEW'}
                                     className="cta3 cta-blue"
                                 >
-                                    {transactionId === 'PENDING_REVIEW' ? 'Review Pending ⏳' : 'Upgrade Now →'}
+                                    {transactionId === 'PENDING_REVIEW' ? t.planReviewPending : t.planUpgradeNow}
                                 </button>
                             )}
                         </div>
 
                         {/* PREMIUM GROWTH */}
                         <div className="plan featured">
-                            <div className="featured-badge">✦ Most Popular</div>
-                            <div className="discount-badge" style={{ background: '#0f172a', boxShadow: '0 4px 12px rgba(124,58,237,0.5)' }}>50% OFF</div>
+                            <div className="featured-badge">{t.planMostPopular}</div>
+                            <div className="discount-badge" style={{ background: '#0f172a', boxShadow: '0 4px 12px rgba(124,58,237,0.5)' }}>{t.pricingOff50}</div>
 
                             <div className="plan-header">
                                 <div className="plan-icon-wrap" style={{ background: 'rgba(255,255,255,0.08)' }}>
@@ -671,21 +672,21 @@ export default function PricingPage() {
                                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                                     </svg>
                                 </div>
-                                <div className="plan-name">Premium Growth</div>
-                                <div className="plan-desc">Growing businesses ke liye</div>
+                                <div className="plan-name">{t.planPremiumName}</div>
+                                <div className="plan-desc">{t.planPremiumDesc}</div>
                             </div>
 
                             <div className="price-block">
                                 <div className="original-price">
                                     <span className="strikethrough" style={{ color: '#666' }}>₹299</span>
-                                    <span className="save-tag">Save ₹100</span>
+                                    <span className="save-tag">{t.pricingSave} ₹100</span>
                                 </div>
                                 <div className="price-main">
                                     <span className="price-sym" style={{ color: '#c4b5fd' }}>₹</span>
                                     <span className="price-num" style={{ color: '#fff' }}>199</span>
-                                    <span className="price-per" style={{ color: '#777' }}>/month</span>
+                                    <span className="price-per" style={{ color: '#777' }}>{t.pricingPerMonth}</span>
                                 </div>
-                                <div className="per-month-note">= Complete Business Suite</div>
+                                <div className="per-month-note">{t.planCompleteSuite}</div>
                             </div>
 
                             <div className="divider3"></div>
@@ -693,29 +694,29 @@ export default function PricingPage() {
                             <ul className="feats3">
                                 <li className="feat3" style={{ color: '#d0d0d0' }}>
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    GST Returns (GSTR-1, 3B)
+                                    {t.featPremGst}
                                 </li>
                                 <li className="feat3" style={{ color: '#d0d0d0' }}>
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    Staff Management (Multi-user)
+                                    {t.featPremStaff}
                                 </li>
                                 <li className="feat3" style={{ color: '#d0d0d0' }}>
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    AI Copilot & Voice Billing
+                                    {t.featPremAi}
                                 </li>
                                 <li className="feat3" style={{ color: '#d0d0d0' }}>
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    Customer Online Store
+                                    {t.featPremStore}
                                 </li>
                                 <li className="feat3" style={{ color: '#d0d0d0' }}>
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    Dedicated Priority Support
+                                    {t.featPremSupport}
                                 </li>
                             </ul>
 
                             {currentPlan === 'PREMIUM_99' ? (
                                 <div className="active-indicator">
-                                    <span className="active-dot"></span> Active Plan
+                                    <span className="active-dot"></span> {t.planActivePlan}
                                 </div>
                             ) : (
                                 <button
@@ -723,14 +724,14 @@ export default function PricingPage() {
                                     disabled={transactionId === 'PENDING_REVIEW'}
                                     className="cta3 cta-white"
                                 >
-                                    {transactionId === 'PENDING_REVIEW' ? 'Review Pending ⏳' : 'Get Premium →'}
+                                    {transactionId === 'PENDING_REVIEW' ? t.planReviewPending : t.planGetPremium}
                                 </button>
                             )}
                         </div>
 
                         {/* YEARLY PRO */}
                         <div className="plan">
-                            <div className="discount-badge" style={{ background: '#334155', boxShadow: '0 4px 12px rgba(5,150,105,0.45)' }}>70% OFF</div>
+                            <div className="discount-badge" style={{ background: '#334155', boxShadow: '0 4px 12px rgba(5,150,105,0.45)' }}>{t.pricingOff70}</div>
                             <div className="plan-header">
                                 <div className="plan-icon-wrap" style={{ background: '#e6f7f1' }}>
                                     <svg viewBox="0 0 24 24" fill="none" stroke="#00a86b" strokeWidth="1.8">
@@ -738,21 +739,21 @@ export default function PricingPage() {
                                         <path d="M9 12l2 2 4-4" />
                                     </svg>
                                 </div>
-                                <div className="plan-name">Yearly Pro</div>
-                                <div className="plan-desc">Sab se zyada savings</div>
+                                <div className="plan-name">{t.planYearlyName}</div>
+                                <div className="plan-desc">{t.planYearlyDesc}</div>
                             </div>
 
                             <div className="price-block">
                                 <div className="original-price">
                                     <span className="strikethrough">₹2388</span>
-                                    <span className="save-tag">Save ₹889</span>
+                                    <span className="save-tag">{t.pricingSave} ₹889</span>
                                 </div>
                                 <div className="price-main">
                                     <span className="price-sym" style={{ color: '#00a86b' }}>₹</span>
                                     <span className="price-num" style={{ color: '#00a86b' }}>1499</span>
-                                    <span className="price-per">/year</span>
+                                    <span className="price-per">{t.pricingPerYear}</span>
                                 </div>
-                                <div className="per-month-note">= Sirf ₹125/month — Best Deal!</div>
+                                <div className="per-month-note">{t.planBestDeal}</div>
                             </div>
 
                             <div className="divider3"></div>
@@ -760,29 +761,29 @@ export default function PricingPage() {
                             <ul className="feats3">
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    All Premium Features — 365 Days
+                                    {t.featYearlyAll}
                                 </li>
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    Fully Unlimited Billing & Inventory
+                                    {t.featYearlyUnlimited}
                                 </li>
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    Custom Invoice Themes
+                                    {t.featYearlyThemes}
                                 </li>
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    Cloud Auto-Backup
+                                    {t.featYearlyBackup}
                                 </li>
                                 <li className="feat3">
                                     <span className="feat3-icon ok"><svg width="9" height="9" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.8L8.5 2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                                    24/7 Developer Support
+                                    {t.featYearlyDevSupport}
                                 </li>
                             </ul>
 
                             {currentPlan === 'YEARLY_299' ? (
                                 <div className="active-indicator">
-                                    <span className="active-dot"></span> Active Plan
+                                    <span className="active-dot"></span> {t.planActivePlan}
                                 </div>
                             ) : (
                                 <button
@@ -790,7 +791,7 @@ export default function PricingPage() {
                                     disabled={transactionId === 'PENDING_REVIEW'}
                                     className="cta3 cta-green"
                                 >
-                                    {transactionId === 'PENDING_REVIEW' ? 'Review Pending ⏳' : 'Get Yearly Pro →'}
+                                    {transactionId === 'PENDING_REVIEW' ? t.planReviewPending : t.planGetYearly}
                                 </button>
                             )}
                         </div>
@@ -801,23 +802,23 @@ export default function PricingPage() {
                     <div className="footer-badges">
                         <div className="footer-badge">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
-                            100% Secure Payment
+                            {t.pricingSecure}
                         </div>
                         <div className="footer-badge">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
-                            No Hidden Charges
+                            {t.pricingNoHidden}
                         </div>
                         <div className="footer-badge">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                            Cancel Anytime
+                            {t.pricingCancelFree}
                         </div>
                         <div className="footer-badge">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-                            24/7 Support
+                            {t.pricingSupport}
                         </div>
                     </div>
                     <p className="footer-note">
-                        Questions hain? <a href="https://wa.me/919930205159">WhatsApp karein</a> · <a href="https://billgst.in">billgst.in</a> · &copy; 2026 BillGST
+                        {t.pricingFooterNote} <a href="https://wa.me/919930205159">{t.pricingWhatsApp}</a> · <a href="https://billgst.in">billgst.in</a> · &copy; 2026 BillGST
                     </p>
                 </div>
             </div>
@@ -830,20 +831,20 @@ export default function PricingPage() {
                             <FaTimes />
                         </button>
 
-                        <h3 className="text-xl font-bold mb-4" style={{ color: '#0d0d0d' }}>Scan to Pay ₹{selectedPlan.price}</h3>
+                        <h3 className="text-xl font-bold mb-4" style={{ color: '#0d0d0d' }}>{t.pricingScanToPay} ₹{selectedPlan.price}</h3>
 
                         <div className="bg-white p-4 border rounded-lg flex justify-center mb-4">
                             {qrCodeData ? (
                                 <img src={qrCodeData} alt="Payment QR" className="w-48 h-48" />
                             ) : (
-                                <div className="w-48 h-48 bg-gray-100 animate-pulse text-xs flex items-center justify-center text-slate-800">Loading QR...</div>
+                                <div className="w-48 h-48 bg-gray-100 animate-pulse text-xs flex items-center justify-center text-slate-800">{t.pricingLoadingQr}</div>
                             )}
                         </div>
 
                         <div className="text-center text-sm text-gray-600 mb-4 space-y-3">
                             <div>
-                                <p className="font-medium text-gray-900 mb-1">UPI ID: ganshyampaliwal20-2@okhdfcbank</p>
-                                <p>Scan with any UPI App or click below:</p>
+                                <p className="font-medium text-gray-900 mb-1">{t.pricingUpiId}: ganshyampaliwal20-2@okhdfcbank</p>
+                                <p>{t.pricingScanWithUpi}</p>
                             </div>
 
                             <div className="grid grid-cols-2 gap-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -863,7 +864,7 @@ export default function PricingPage() {
                                     href={`upi://pay?pa=ganshyampaliwal20-2@okhdfcbank&pn=BillGST&am=${selectedPlan.price}&cu=INR`}
                                     style={{ gridColumn: 'span 2', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', background: '#eff6ff', color: '#1d4ed8', fontWeight: 'bold', padding: '12px', borderRadius: '12px', border: '1px solid #bfdbfe', textDecoration: 'none' }}
                                 >
-                                    Pay with any UPI App
+                                    {t.pricingPayWithUpi}
                                 </a>
                             </div>
                         </div>
@@ -871,8 +872,8 @@ export default function PricingPage() {
                         {/* Professional UTR Input */}
                         <div style={{ background: '#f8fafc', padding: '16px', borderRadius: '12px', border: '1px solid #e2e8f0', marginBottom: '20px' }}>
                             <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 'bold', color: '#334155', marginBottom: '8px' }}>
-                                <span style={{ background: '#dbeafe', color: '#2563eb', padding: '4px', borderRadius: '6px', fontSize: '10px' }}>VERIFY</span>
-                                Enter 12-Digit UTR / Ref. Number
+                                <span style={{ background: '#dbeafe', color: '#2563eb', padding: '4px', borderRadius: '6px', fontSize: '10px' }}>{t.pricingVerifyLabel}</span>
+                                {t.pricingEnterUtr}
                             </label>
                             <div style={{ position: 'relative' }}>
                                 <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }}>#</span>
@@ -886,7 +887,7 @@ export default function PricingPage() {
                                 />
                             </div>
                             <p style={{ fontSize: '10px', color: '#64748b', marginTop: '8px', textAlign: 'left' }}>
-                                Found in your UPI app's transaction history after payment.
+                                {t.pricingUtrHelper}
                             </p>
                         </div>
 
@@ -900,7 +901,7 @@ export default function PricingPage() {
                                 boxShadow: (loading || transactionId.length !== 12) ? 'none' : '0 4px 6px -1px rgba(16, 185, 129, 0.2), 0 2px 4px -1px rgba(16, 185, 129, 0.1)'
                             }}
                         >
-                            {loading ? 'Verifying Payment...' : 'Verify & Activate Plan ✅'}
+                            {loading ? t.pricingVerifying : t.pricingVerifyBtn}
                         </button>
                     </div>
                 </div>

@@ -868,7 +868,20 @@ export default function BusinessExpensesPage() {
     const sendWhatsAppRemind = async (cust: any, amount: number) => {
         const phone = cust.phone?.replace(/\D/g, '') || '';
         if (!phone) {
-            showToast(t.addPhoneFirst || '📱 Pahle customer ka mobile number add karein.');
+            const ADD_PHONE_MSG: Record<string, string> = {
+                en: '📱 Please add the customer\'s mobile number first.',
+                hi: '📱 पहले ग्राहक का मोबाइल नंबर जोड़ें।',
+                gu: '📱 કૃપા કરીને પહેલા ગ્રાહકનો મોબાઇલ નંબર ઉમેરો.',
+                mr: '📱 कृपया आधी ग्राहकाचा मोबाइल नंबर जोडा.',
+                ta: '📱 முதலில் வாடிக்கையாளரின் மொபைல் எண்ணைச் சேர்க்கவும்.',
+                te: '📱 దయచేసి ముందుగా కస్టమర్ మొబైల్ నంబర్‌ను జోడించండి.',
+                bn: '📱 অনুগ্রহ করে প্রথমে গ্রাহকের মোবাইল নম্বর যোগ করুন।',
+                kn: '📱 ದಯವಿಟ್ಟು ಮೊದಲು ಗ್ರಾಹಕರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ಸೇರಿಸಿ.',
+                ml: '📱 ദയവായി ആദ്യം ഉപഭോക്താവിന്റെ മൊബൈൽ നമ്പർ ചേർക്കുക.',
+                pa: '📱 ਕਿਰਪਾ ਕਰਕੇ ਪਹਿਲਾਂ ਗਾਹਕ ਦਾ ਮੋਬਾਈਲ ਨੰਬਰ ਸ਼ਾਮਲ ਕਰੋ।'
+            };
+            const curLang = settings?.language || 'en';
+            showToast(t.addPhoneFirst || ADD_PHONE_MSG[curLang] || ADD_PHONE_MSG.en);
             return;
         }
 

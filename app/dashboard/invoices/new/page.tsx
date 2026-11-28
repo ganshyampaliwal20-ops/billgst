@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect, useRef, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import { useStore } from '@/lib/store';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -98,6 +99,7 @@ function NewInvoiceContent() {
     const [isScanning, setIsScanning] = useState(false);
     const [scanProgress, setScanProgress] = useState(0);
     const [showCustomerModal, setShowCustomerModal] = useState(false);
+    const [showCustList, setShowCustList] = useState(false);
     const [showCameraScanner, setShowCameraScanner] = useState(false);
     const [scannerInput, setScannerInput] = useState("");
     const scannerInputRef = useRef<HTMLInputElement>(null);
@@ -443,11 +445,16 @@ function NewInvoiceContent() {
                         unit: prod.unit || 'PCS'
                     };
                     const next = [...prev];
-                    const emptyIdx = next.findIndex(item => !item.product_id);
+                    const emptyIdx = next.findIndex(item => !item.product_id && !String(item.product_name || '').trim());
                     if (emptyIdx > -1) {
                         next[emptyIdx] = newItem;
                     } else {
                         next.push(newItem);
+                    }
+                    // Ensure an empty trailing row stays ready at the bottom
+                    const last = next[next.length - 1];
+                    if (last && (last.product_id || String(last.product_name || '').trim() !== '')) {
+                        next.push({ product_id: '', product_name: '', quantity: 1, unit_price: 0, gst_rate: 18, hsn_code: '', unit: 'PCS' });
                     }
                     return next;
                 }
@@ -478,33 +485,46 @@ function NewInvoiceContent() {
     const totals = calculateTotals();
 
     // Handlers
+    const createEmptyItem = () => ({ product_id: '', product_name: '', quantity: 1, unit_price: 0, gst_rate: 18, hsn_code: '', unit: 'PCS' });
+
     const addItem = () => {
-        setSelectedItems([...selectedItems, { product_id: '', product_name: '', quantity: 1, unit_price: 0, gst_rate: 18, hsn_code: '', unit: 'PCS' }]);
+        setSelectedItems(prev => [...prev, createEmptyItem()]);
     };
 
     const updateItem = (index: number, field: string, value: any) => {
-        const newItems = [...selectedItems];
-        if (field === 'product_id') {
-            const product = safeProducts.find((p: any) => p.id === value);
-            if (product) {
-                newItems[index] = {
-                    ...newItems[index],
-                    product_id: value,
-                    product_name: product.name,
-                    unit_price: product.price,
-                    gst_rate: product.gst_rate || 18,
-                    hsn_code: product.hsn_code || '',
-                    unit: product.unit || 'PCS'
-                };
+        setSelectedItems(prev => {
+            const newItems = [...prev];
+            if (!newItems[index]) return prev;
+            if (field === 'product_id') {
+                const product = safeProducts.find((p: any) => p.id === value);
+                if (product) {
+                    newItems[index] = {
+                        ...newItems[index],
+                        product_id: value,
+                        product_name: product.name,
+                        unit_price: product.price,
+                        gst_rate: product.gst_rate || 18,
+                        hsn_code: product.hsn_code || '',
+                        unit: product.unit || 'PCS'
+                    };
+                }
+            } else {
+                newItems[index] = { ...newItems[index], [field]: value };
             }
-        } else {
-            newItems[index][field] = value;
-        }
-        setSelectedItems(newItems);
+            // Auto-add a new blank product row below when user enters a product in the last row
+            const last = newItems[newItems.length - 1];
+            if (index === newItems.length - 1 && last && (last.product_id || String(last.product_name || '').trim() !== '')) {
+                newItems.push(createEmptyItem());
+            }
+            return newItems;
+        });
     };
 
     const removeItem = (idx: number) => {
-        setSelectedItems(selectedItems.filter((_, i) => i !== idx));
+        setSelectedItems(prev => {
+            const filtered = prev.filter((_, i) => i !== idx);
+            return filtered.length > 0 ? filtered : [createEmptyItem()];
+        });
     };
 
     const getCustomerBalance = (custId: string) => {
@@ -768,7 +788,7 @@ function NewInvoiceContent() {
                     next[idx].quantity = (Number(next[idx].quantity) || 0) + qty;
                     return next;
                 }
-                return [...prev, {
+                const newItem = {
                     product_id: prod.id,
                     product_name: prod.name,
                     quantity: qty,
@@ -776,7 +796,19 @@ function NewInvoiceContent() {
                     gst_rate: prod.gst_rate || 18,
                     hsn_code: prod.hsn_code || '',
                     unit: prod.unit || 'PCS'
-                }];
+                };
+                const next = [...prev];
+                const emptyIdx = next.findIndex(item => !item.product_id && !String(item.product_name || '').trim());
+                if (emptyIdx > -1) {
+                    next[emptyIdx] = newItem;
+                } else {
+                    next.push(newItem);
+                }
+                const last = next[next.length - 1];
+                if (last && (last.product_id || String(last.product_name || '').trim() !== '')) {
+                    next.push({ product_id: '', product_name: '', quantity: 1, unit_price: 0, gst_rate: 18, hsn_code: '', unit: 'PCS' });
+                }
+                return next;
             });
             toast.success(`✅ ${prod.name} added`);
             setShowQuickAdd(false);
@@ -888,13 +920,14 @@ function NewInvoiceContent() {
         if (isSubmitting) return;
         if (!session?.user) return setShowLoginPrompt(true);
         if (!customerId && !newCustName) return toast.error('Please select a customer');
-        if (selectedItems.length === 0) return toast.error('Add at least one item');
+        const validItems = selectedItems.filter(it => it.product_name && String(it.product_name).trim() !== '');
+        if (validItems.length === 0) return toast.error('Add at least one item');
 
         setIsSubmitting(true);
         try {
             const isInclusive = settings.taxType === 'INCLUSIVE';
             const customer = safeCustomers.find(c => c.id === customerId);
-            const breakdown = calculateInvoiceTotal(selectedItems, isInterState, isInclusive);
+            const breakdown = calculateInvoiceTotal(validItems, isInterState, isInclusive);
 
             if (customer && customer.credit_limit > 0) {
                 const storeInvs = (useStore.getState() as any).invoices || [];
@@ -926,7 +959,7 @@ function NewInvoiceContent() {
                 invoice_date: invoiceDate,
                 due_date: dueDate,
                 pdf_size: selectedPdfSize,
-                items: selectedItems,
+                items: validItems,
                 subtotal: Number(totals.subtotal) || 0,
                 cgst_amount: Number(breakdown.cgst_amount) || 0,
                 sgst_amount: Number(breakdown.sgst_amount) || 0,
@@ -1087,6 +1120,7 @@ function NewInvoiceContent() {
                 *{box-sizing:border-box;}
                 .new-invoice-page { font-family:'Inter', sans-serif; background:var(--bg-page); color:var(--ink); min-height:100vh; overflow-x:hidden; width:100%; }
                 .new-invoice-page * { box-sizing:border-box; }
+                .new-invoice-page input, .new-invoice-page select, .new-invoice-page button { font-family: inherit; }
 
                 /* Page header */
                 .page-hdr { background: #ffffff; border-bottom: 1.5px solid #e2e8f0; padding: 24px var(--gap-page); margin-bottom: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
@@ -1107,16 +1141,20 @@ function NewInvoiceContent() {
                 .s-line { flex:1; height:2px; background:#e2e8f0; max-width:50px; min-width:30px; margin:0 6px; flex-shrink:0; }
 
                 /* Main layout */
-                .form-outer { padding:16px var(--gap-page) 110px; display:grid; grid-template-columns:1fr; gap:16px; max-width:1180px; margin:0 auto; }
-                .left-col, .right-col { display:flex; flex-direction:column; gap:16px; }
+                .form-outer { max-width:1400px; margin:0 auto; padding:24px 32px 110px; display:grid; grid-template-columns:minmax(0, 1fr) 380px; gap:24px; align-items:start; }
+                .left-col { display:flex; flex-direction:column; gap:16px; min-width:0; }
+                .right-col { position:sticky; top:16px; display:flex; flex-direction:column; gap:16px; min-width:0; }
 
+                /* Customer & details: PC pe 4 columns */
+                .details-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; align-items:end; margin-bottom:20px; }
+
+                /* Document type: ek row me barabar */
+                .doc-tabs { display:grid; grid-template-columns:repeat(6, 1fr); gap:12px; }
                 /* Cards */
                 .card { background:var(--card); border-radius:var(--radius-lg); padding:clamp(16px,3vw,24px); box-shadow:0 1px 2px rgba(20,20,50,.04),0 8px 24px rgba(20,20,50,.05); border:none; margin-bottom:16px; }
                 .c-title { display:flex; align-items:center; gap:12px; margin-bottom:18px; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:1px; color:#3A3F63; }
                 .c-icon { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
 
-                /* Document type grid */
-                .doc-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
                 .dtab { border:2px solid var(--line); border-radius:var(--radius-md); background:#FBFBFE; padding:16px 8px; display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; cursor:pointer; transition:0.15s ease; }
                 .dtab:hover { transform:translateY(-2px); border-color:var(--purple-2); }
                 .dt-icon { font-size:24px; }
@@ -1234,16 +1272,18 @@ function NewInvoiceContent() {
                 @keyframes voicePulse { 0%{transform:scale(0.98);box-shadow:0 0 0 0 rgba(239,68,68,0.7);}70%{transform:scale(1);box-shadow:0 0 0 15px rgba(239,68,68,0);}100%{transform:scale(0.98);box-shadow:0 0 0 0 rgba(239,68,68,0);} }
 
                 /* Responsive */
-                @media (max-width: 899px) {
-                  .form-outer { grid-template-columns:1fr; padding:12px 12px 110px; }
-                  .doc-tabs { grid-template-columns:repeat(3,1fr); gap:8px; overflow:hidden; }
+                @media (max-width: 1100px) {
+                  .form-outer { grid-template-columns:1fr; padding:16px 16px 110px; }
+                  .right-col { position:static; }
+                  .details-grid { grid-template-columns:repeat(2, 1fr); }
+                  .doc-tabs { grid-template-columns:repeat(3,1fr); gap:10px; overflow:hidden; }
                   .dtab { padding:12px 6px; min-width:0; }
                   .dt-icon { font-size:20px; }
                   .dt-label { font-size:10px; }
                   .cd-row { gap:10px; }
                   .ic-row { grid-template-columns:1fr 1fr; gap:10px; }
                   .card { padding:14px; border-radius:16px; }
-                  .bottom-bar { padding:10px 12px calc(14px + var(--safe-b)); }
+                  .bottom-bar { padding:10px 12px calc(14px + var(--safe-b)); left:0; }
                   .bb-save { padding:12px 18px; font-size:13px; }
                   .page-hdr { padding:16px 12px; }
                   .ph-title { font-size:20px; }
@@ -1256,15 +1296,13 @@ function NewInvoiceContent() {
                   .cust-search-row { display:flex; gap:8px; align-items:center; width:100%; }
                   .cust-search-row .fi { flex:1; min-width:0; }
                 }
-                @media (min-width:900px) {
-                  .form-outer { grid-template-columns:1.6fr 1fr; align-items:start; }
-                  .left-col { display:flex; flex-direction:column; gap:16px; }
-                  .right-col { position:sticky; top:24px; display:flex; flex-direction:column; gap:16px; padding-bottom:30px; max-height: calc(100vh - 48px); overflow-y: auto; scrollbar-width: thin; }
-                  .bottom-bar { display:none; }
+                @media (min-width:1101px) {
+                  .bottom-bar { display:flex; left: 288px; right: 0; bottom: 0; padding: 14px 32px; justify-content: space-between; z-index: 90; }
                   .desktop-save-btn { display:flex !important; }
                 }
                 .desktop-save-btn { display:none; }
-                @media (max-width:480px) {
+                @media (max-width:540px) {
+                  .details-grid { grid-template-columns:1fr; }
                   .doc-tabs { gap:6px; }
                   .cd-row { grid-template-columns:1fr; }
                   .ic-row { grid-template-columns:1fr 1fr; }
@@ -1275,8 +1313,12 @@ function NewInvoiceContent() {
                 }
 
                 /* --- Quick Add Party Modal Styles --- */
-                .qap-backdrop { position:fixed; inset:0; z-index:200; background:rgba(13,15,28,.45); backdrop-filter:blur(6px); display:flex; align-items:flex-end; justify-content:center; }
-                .qap-sheet { position:relative; z-index:210; width:100%; max-width:480px; background:#fff; border-radius:28px 28px 0 0; box-shadow:0 20px 60px rgba(13,15,28,.18); overflow:hidden; animation:qapUp .35s cubic-bezier(.22,1,.36,1) both; max-height: 90vh; display: flex; flex-direction: column; }
+                .qap-backdrop { position:fixed; inset:0; z-index:99999; background:rgba(13,15,28,.45); backdrop-filter:blur(6px); display:flex; align-items:flex-end; justify-content:center; }
+                .qap-sheet { position:relative; z-index:100000; width:100%; max-width:480px; background:#fff; border-radius:28px 28px 0 0; box-shadow:0 20px 60px rgba(13,15,28,.18); overflow:hidden; animation:qapUp .35s cubic-bezier(.22,1,.36,1) both; max-height: 90vh; display: flex; flex-direction: column; }
+                @media (min-width: 768px) {
+                  .qap-backdrop { align-items: center; padding: 24px 24px 24px 280px; }
+                  .qap-sheet { border-radius: 24px; max-width: 560px; max-height: 85vh; }
+                }
                 @keyframes qapUp { from { transform:translateY(100%); opacity:0; } to { transform:translateY(0); opacity:1; } }
                 .qap-header { position:relative; padding:24px 20px 20px; background:linear-gradient(135deg,#312e81 0%,#4f46e5 50%,#6d28d9 100%); overflow:hidden; flex-shrink: 0; }
                 .qap-header::before { content:''; position:absolute; top:-60px; right:-40px; width:180px; height:180px; border-radius:50%; background:rgba(255,255,255,0.07); }
@@ -1406,21 +1448,27 @@ function NewInvoiceContent() {
                     {/* Customer & Invoice Info */}
                     <div className={`card transition-all duration-500 ${aiHighlight === 'customer' ? 'ring-4 ring-indigo-500 shadow-[0_0_35px_rgba(99,102,241,0.5)] scale-[1.01] bg-indigo-50/20' : ''}`}>
                         <div className="c-title"><div className="c-icon" style={{ background: '#e0f2fe', color: '#0ea5e9' }}><FaUserPlus /></div> Customer & Details</div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6" style={{ overflow: 'hidden' }}>
-                            <div className="inv-pill" onClick={() => toast('Auto-generated number')}>
-                                <div><span className="text-[10px] font-black uppercase text-slate-400 block tracking-widest">Invoice #</span><span className="ip-num">{invoiceNumber}</span></div>
-                                <FaCogs className="text-slate-300" />
+                        <div className="details-grid" style={{ overflow: 'visible' }}>
+                            <div>
+                                <label className="fl">Invoice #</label>
+                                <div className="inv-pill" style={{ height: '46px', padding: '0 14px' }} onClick={() => toast('Auto-generated number')}>
+                                    <span className="ip-num truncate">{invoiceNumber}</span>
+                                    <FaCogs className="text-slate-300 shrink-0 ml-2" />
+                                </div>
                             </div>
-                            <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                            <div style={{ minWidth: 0, position: 'relative' }}>
                                 <label className="fl">{t.customer} *</label>
-                                <div className="flex items-center gap-2" style={{ overflow: 'hidden' }}>
+                                <div className="flex items-center gap-2">
                                     <input
                                         className={`fi text-slate-900 flex-1 transition-all ${aiHighlight === 'customer' ? 'border-2 border-indigo-500 shadow-[0_0_15px_rgba(99,102,241,0.4)] bg-white font-bold' : ''}`}
-                                        style={{ minWidth: 0 }}
-                                        list="customer-list"
+                                        style={{ minWidth: 0, height: '46px' }}
+                                        autoComplete="off"
                                         placeholder="Enter or select customer"
                                         value={customers.find((c: any) => c.id === customerId)?.name || newCustName}
+                                        onFocus={() => setShowCustList(true)}
+                                        onBlur={() => setTimeout(() => setShowCustList(false), 180)}
                                         onChange={e => {
+                                            setShowCustList(true);
                                             const found = customers.find((c: any) => c.name === e.target.value);
                                             if (found) {
                                                 setCustomerId(found.id);
@@ -1431,12 +1479,39 @@ function NewInvoiceContent() {
                                             }
                                         }}
                                     />
-                                    <datalist id="customer-list">
-                                        {safeCustomers.map(c => <option key={c.id} value={c.name} />)}
-                                    </datalist>
-                                    <button type="button" onClick={() => setShowCustomerModal(true)} className="new-btn flex-shrink-0 flex items-center justify-center w-[44px] h-[44px]"><FaPlus /></button>
+                                    <button type="button" onClick={() => setShowCustomerModal(true)} className="new-btn flex-shrink-0 flex items-center justify-center w-[46px] h-[46px]"><FaPlus /></button>
                                 </div>
+                                {showCustList && (() => {
+                                    const q = (customers.find((c: any) => c.id === customerId)?.name || newCustName || '').toLowerCase().trim();
+                                    const matches = safeCustomers.filter((c: any) => !q || c.name.toLowerCase().includes(q)).slice(0, 6);
+                                    if (matches.length === 0) return null;
+                                    return (
+                                        <div className="absolute left-0 right-12 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-40 max-h-44 overflow-y-auto">
+                                            <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-100 bg-slate-50 text-[10px] font-bold text-slate-500 uppercase">
+                                                <span>Saved Customers</span>
+                                                <button type="button" onMouseDown={(e) => { e.preventDefault(); setShowCustList(false); }} className="text-slate-400 hover:text-slate-700 px-1">✕</button>
+                                            </div>
+                                            {matches.map((c: any) => (
+                                                <div
+                                                    key={c.id}
+                                                    onMouseDown={(e) => {
+                                                        e.preventDefault();
+                                                        setCustomerId(c.id);
+                                                        setNewCustName(c.name);
+                                                        setShowCustList(false);
+                                                    }}
+                                                    className="px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-indigo-50 cursor-pointer flex items-center justify-between border-b border-slate-50 last:border-none"
+                                                >
+                                                    <span className="truncate">{c.name}</span>
+                                                    {c.phone && <span className="text-[11px] text-slate-400 ml-2 shrink-0">{c.phone}</span>}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    );
+                                })()}
                             </div>
+                            <div className="fg"><label className="fl">Invoice Date</label><input type="date" className="fi text-slate-900" style={{ height: '46px' }} value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} /></div>
+                            <div className="fg"><label className="fl">Due Date</label><input type="date" className="fi text-slate-900" style={{ height: '46px' }} value={dueDate} onChange={e => setDueDate(e.target.value)} /></div>
                         </div>
 
                         {selectedCustomer && (
@@ -1462,11 +1537,6 @@ function NewInvoiceContent() {
                                 )}
                             </>
                         )}
-
-                        <div className="grid grid-cols-2 gap-6 mt-6">
-                            <div className="fg"><label className="fl">Invoice Date</label><input type="date" className="fi text-slate-900" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} /></div>
-                            <div className="fg"><label className="fl">Due Date</label><input type="date" className="fi text-slate-900" value={dueDate} onChange={e => setDueDate(e.target.value)} /></div>
-                        </div>
 
                         <div className="flex items-center gap-2 p-3 bg-indigo-50 rounded-xl border border-indigo-100">
                             <label className="oswitch">
@@ -1512,7 +1582,6 @@ function NewInvoiceContent() {
                           .field-input:focus { border-color:var(--indigo); background:#fff; box-shadow:0 0 0 3px rgba(79,70,229,.07); }
                           .field-select { background:var(--bg); border:1.5px solid var(--border2); border-radius:var(--rsm); padding:10px 12px; font-family:'Outfit',sans-serif; font-size:14px; font-weight:600; color:var(--ink); width:100%; outline:none; cursor:pointer; appearance:none; background-image:url("data:image/svg+xml,%3Csvg width='12' height='7' viewBox='0 0 12 7' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a8adcc' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; padding-right:32px; transition:all .15s; }
                           .field-select:focus { border-color:var(--indigo); background:#fff; }
-                          .doc-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
                           .dtab { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 12px; border-radius: 14px; border: 2px solid var(--border); background: var(--faint); cursor: pointer; transition: 0.2s; }
                           .dtab.active { background: #eef2ff; border-color: var(--indigo); color: var(--indigo); font-weight: 700; }
                           .dt-icon { font-size: 24px; }
@@ -1701,17 +1770,27 @@ function NewInvoiceContent() {
 
                                 /* Sheet CSS */
                                 .invoice-theme-wrapper .scrim{
+                                    position:absolute; inset:0; z-index:1;
                                     background:
-                                      linear-gradient(180deg, rgba(20,15,45,0.0), rgba(20,15,45,0.55)),
-                                      repeating-linear-gradient(45deg, #EDEBF7 0 16px, #E6E3F2 16px 32px);
+                                      linear-gradient(180deg, rgba(20,15,45,0.18), rgba(20,15,45,0.55)),
+                                      repeating-linear-gradient(45deg, rgba(237,235,247,0.75) 0 16px, rgba(230,227,242,0.75) 16px 32px);
+                                    backdrop-filter: blur(4px);
                                 }
                                 .invoice-theme-wrapper .sheet{
+                                    position:relative; z-index:20;
                                     width:100%;
                                     max-height:85vh;
                                     background:var(--surface);
                                     border-radius:24px 24px 0 0;
                                     display:flex; flex-direction:column;
                                     box-shadow:0 -10px 40px rgba(30,20,70,0.25);
+                                }
+                                @media (min-width: 768px) {
+                                    .invoice-theme-wrapper .sheet {
+                                        max-width: 540px;
+                                        border-radius: 24px;
+                                        box-shadow: 0 20px 60px rgba(30,20,70,0.25);
+                                    }
                                 }
                                 .invoice-theme-wrapper .sheet-handle{
                                     width:38px;height:4px;border-radius:2px;
@@ -2351,7 +2430,7 @@ function NewInvoiceContent() {
                         </div>
                     </div>
 
-                    <button type="button" className={`desktop-save-btn bb-save w-full justify-center transition-all duration-500 mt-2 ${aiHighlight === 'totals' ? 'animate-bounce shadow-[0_0_25px_rgba(16,185,129,0.8)]' : ''}`} onClick={handleSubmit} disabled={isSubmitting} style={{ padding: '16px', fontSize: '16px' }}>
+                    <button type="button" className={`desktop-save-btn bb-save w-full justify-center transition-all duration-500 mt-2 ${aiHighlight === 'totals' ? 'animate-bounce shadow-[0_0_25px_rgba(16,185,129,0.8)]' : ''}`} onClick={handleSubmit} disabled={isSubmitting} style={{ padding: '16px', fontSize: '16px', position: 'sticky', bottom: '20px', zIndex: 50, boxShadow: '0 10px 30px rgba(15, 23, 42, 0.25)' }}>
                         {isSubmitting ? <span className="animate-spin h-5 w-5 border-2 border-white rounded-full mr-2"></span> : <FaSave className="text-xl" />}
                         {isSubmitting ? 'Saving...' : editInvoiceId ? 'Update Invoice' : 'Save Invoice'}
                     </button>
@@ -2371,10 +2450,10 @@ function NewInvoiceContent() {
             </div>
 
             {/* Quick Add Panel - Voice + Type */}
-            {showQuickAdd && (
-                <div className="fixed inset-0 z-[300] invoice-theme-wrapper flex items-end">
+            {showQuickAdd && typeof document !== 'undefined' && createPortal(
+                <div className="fixed inset-0 z-[99999] invoice-theme-wrapper flex items-end md:items-center justify-center p-0 md:p-6">
                     <div className="scrim absolute inset-0" onClick={() => setShowQuickAdd(false)}></div>
-                    <div className="sheet relative z-10 w-full md:max-w-lg md:mx-auto animate-in slide-in-from-bottom">
+                    <div className="sheet relative z-20 w-full md:max-w-lg md:mx-auto animate-in slide-in-from-bottom" onClick={e => e.stopPropagation()}>
                         <div className="sheet-handle"></div>
                         <div className="sheet-head">
                             <div className="sheet-icon"><svg viewBox="0 0 24 24" fill="none" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" /></svg></div>
@@ -2433,7 +2512,8 @@ function NewInvoiceContent() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
             {/* Quick Add Modal, AI Scanning Portal, etc. */}
