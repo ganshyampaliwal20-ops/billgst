@@ -12,6 +12,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
               SELECT i.*, 
                      CASE WHEN c.id IS NOT NULL THEN
                          json_build_object(
+                             'id', c.id,
                              'name', c.name, 
                              'email', c.email, 
                              'phone', c.phone,
@@ -19,14 +20,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
                              'address', c.address,
                              'city', c.city,
                              'state', c.state,
-                             'pincode', c.pincode
+                             'pincode', c.pincode,
+                             'opening_balance', COALESCE(c.opening_balance, 0)
                          )
                      ELSE json_build_object('name', 'Cash Sale', 'phone', null)
                      END as customer,
                      (
                          SELECT COALESCE(c.opening_balance, 0) + COALESCE(SUM(GREATEST(other_i.total_amount - other_i.paid_amount, 0)), 0)
                          FROM invoices other_i
-                         WHERE other_i.customer_id = i.customer_id 
+                         WHERE (
+                             (i.customer_id IS NOT NULL AND other_i.customer_id = i.customer_id)
+                             OR (c.phone IS NOT NULL AND c.phone != '' AND other_i.customer_id IN (SELECT cust_match.id FROM customers cust_match WHERE cust_match.phone = c.phone))
+                         ) 
                          AND other_i.id != i.id
                          AND other_i.status != 'PAID'
                          AND other_i.type NOT IN ('QUOTATION', 'DELIVERY_CHALLAN', 'PROFORMA_INVOICE', 'E_WAY_BILL')

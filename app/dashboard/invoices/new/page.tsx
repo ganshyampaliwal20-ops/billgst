@@ -530,16 +530,26 @@ function NewInvoiceContent() {
     const getCustomerBalance = (custId: string) => {
         if (!custId) return 0;
         const cust = safeCustomers.find(c => c.id === custId);
-        if (!cust) return 0;
+        const custPhone = (cust?.phone || '').replace(/\D/g, '');
+        const custName = (cust?.name || '').trim().toLowerCase();
 
-        let due = Number(cust.opening_balance) || 0;
-        const custInvs = invoices.filter((inv: any) => {
-            const isTargetCustomer = inv.customer?.id === custId || inv.customer_id === custId;
-            const isUnpaid = inv.status !== 'PAID';
-            const isNotEstimate = !['QUOTATION', 'DELIVERY_CHALLAN', 'PROFORMA_INVOICE', 'E_WAY_BILL'].includes(inv.type);
-            return isTargetCustomer && isUnpaid && isNotEstimate;
+        let due = Number(cust?.opening_balance || 0);
+        const custInvs = (invoices || []).filter((inv: any) => {
+            if (editInvoiceId && inv.id === editInvoiceId) return false;
+            const isUnpaid = (inv.status || '').toUpperCase() !== 'PAID';
+            const isNotEstimate = !['QUOTATION', 'DELIVERY_CHALLAN', 'PROFORMA_INVOICE', 'E_WAY_BILL'].includes((inv.type || '').toUpperCase());
+            if (!isUnpaid || !isNotEstimate) return false;
+
+            const invCustId = inv.customer?.id || inv.customer_id;
+            if (invCustId && invCustId === custId) return true;
+            const iPhone = (inv.customer?.phone || '').replace(/\D/g, '');
+            if (custPhone && custPhone.length >= 10 && iPhone && custPhone === iPhone) return true;
+            const iName = (inv.customer?.name || '').trim().toLowerCase();
+            if (custName && custName !== 'cash sale' && iName === custName) return true;
+
+            return false;
         });
-        due += custInvs.reduce((sum: number, inv: any) => sum + ((Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0)), 0);
+        due += custInvs.reduce((sum: number, inv: any) => sum + Math.max((Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0), 0), 0);
         return due;
     };
 

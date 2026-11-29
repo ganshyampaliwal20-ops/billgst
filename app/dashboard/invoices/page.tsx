@@ -25,6 +25,7 @@ export default function InvoicesPage() {
     const deleteInvoice = useStore((state: any) => state.deleteInvoice);
     const businessProfile = useStore((state: any) => state.businessProfile) || {};
     const fetchInvoices = useStore((state: any) => state.fetchInvoices);
+    const fetchCustomers = useStore((state: any) => state.fetchCustomers);
     const settings = useStore((state: any) => state.settings) || { language: 'en' };
     const t = getTranslations(settings?.language || 'en');
 
@@ -49,6 +50,7 @@ export default function InvoicesPage() {
     useEffect(() => {
         setIsClient(true);
         if (fetchInvoices) fetchInvoices(false, 1);
+        if (fetchCustomers) fetchCustomers(false, 1);
 
         const handleScroll = () => {
             if (window.scrollY > 120) {
@@ -164,29 +166,60 @@ export default function InvoicesPage() {
         const toastId = toast.loading('Downloading PDF...');
         try {
             const { generateInvoicePDF } = await import('../../../lib/pdf-generator');
-            await generateInvoicePDF(invoice, businessProfile, true, 'download', toastId as any);
+            await generateInvoicePDF(injectPreviousBalance(invoice), businessProfile, true, 'download', toastId as any);
             toast.dismiss(toastId);
             toast.success('PDF saved to Documents folder!', { duration: 4000, icon: '✅' });
         } catch (error) { toast.error('PDF Error', { id: toastId }); }
     };
 
     const injectPreviousBalance = (inv: any) => {
-        if (!inv.customer?.id) return { ...inv, previous_balance: 0 };
-        const cust = (useStore.getState().customers || []).find((c: any) => c.id === inv.customer.id);
+        if (!inv) return inv;
 
-        let prevBal = Number(cust?.opening_balance || 0);
-        const custInvoices = safeInvoices.filter((i: any) =>
-            i.customer?.id === inv.customer.id &&
-            i.id !== inv.id &&
-            i.status !== 'PAID' &&
-            i.type !== 'QUOTATION' &&
-            i.type !== 'DELIVERY_CHALLAN' &&
-            i.type !== 'PROFORMA_INVOICE' &&
-            i.type !== 'E_WAY_BILL'
+        const custId = inv.customer?.id || inv.customer_id;
+        const custPhone = (inv.customer?.phone || '').replace(/\D/g, '');
+        const custName = (inv.customer?.name || '').trim().toLowerCase();
+
+        // If Cash sale with no identifiable customer, return 0 previous balance
+        if (!custId && (!custPhone || custPhone.length < 10) && (!custName || custName === 'cash sale')) {
+            return { ...inv, previous_balance: 0 };
+        }
+
+        const allCustomers = (useStore.getState() as any).customers || [];
+        const cust = allCustomers.find((c: any) =>
+            (custId && c.id === custId) ||
+            (custPhone && custPhone.length >= 10 && (c.phone || '').replace(/\D/g, '') === custPhone) ||
+            (custName && custName !== 'cash sale' && (c.name || '').trim().toLowerCase() === custName)
         );
-        custInvoices.forEach((i: any) => {
-            prevBal += Math.max(Number(i.total_amount || 0) - Number(i.paid_amount || 0), 0);
+
+        let prevBal = Number(cust?.opening_balance || inv.customer?.opening_balance || 0);
+
+        const custInvoices = safeInvoices.filter((i: any) => {
+            if (i.id === inv.id) return false;
+            if (inv.invoice_number && i.invoice_number === inv.invoice_number) return false;
+
+            const iStatus = (i.status || '').toUpperCase();
+            if (iStatus === 'PAID') return false;
+
+            const iType = (i.type || 'TAX_INVOICE').toUpperCase();
+            if (['QUOTATION', 'DELIVERY_CHALLAN', 'PROFORMA_INVOICE', 'E_WAY_BILL'].includes(iType)) return false;
+
+            const iCustId = i.customer?.id || i.customer_id;
+            const iPhone = (i.customer?.phone || '').replace(/\D/g, '');
+            const iName = (i.customer?.name || '').trim().toLowerCase();
+
+            if (custId && iCustId && custId === iCustId) return true;
+            if (custPhone && custPhone.length >= 10 && iPhone && custPhone === iPhone) return true;
+            if (custName && custName !== 'cash sale' && iName === custName) return true;
+
+            return false;
         });
+
+        custInvoices.forEach((i: any) => {
+            const tot = Number(i.total_amount || 0);
+            const pd = Number(i.paid_amount || 0);
+            prevBal += Math.max(tot - pd, 0);
+        });
+
         return { ...inv, previous_balance: prevBal };
     };
 

@@ -29,6 +29,7 @@ export async function GET(request: Request) {
                  CASE 
                     WHEN c.id IS NOT NULL THEN
                          json_build_object(
+                             'id', c.id,
                              'name', c.name, 
                              'email', c.email, 
                              'phone', c.phone,
@@ -36,7 +37,8 @@ export async function GET(request: Request) {
                              'address', c.address,
                              'city', c.city,
                              'state', c.state,
-                             'pincode', c.pincode
+                             'pincode', c.pincode,
+                             'opening_balance', COALESCE(c.opening_balance, 0)
                          )
                     ELSE json_build_object('name', 'Cash Sale', 'phone', null)
                  END as customer,
