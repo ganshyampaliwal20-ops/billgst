@@ -18,15 +18,16 @@ import { useStore } from '@/lib/store';
 import { normalizeRole, isOwnerRole, isAccountantRole, isAttendanceRole, isSalesRole, ROLE_ATTENDANCE, ROLE_ACCOUNTANT, ROLE_SALES, ROLE_ADMIN, ROLE_OWNER } from '@/lib/role-utils';
 import LanguageSelector from '@/app/components/LanguageSelector';
 import { translations } from '@/lib/translations';
-import RegistrationPopup from './RegistrationPopup';
-import SupportChatWidget from '@/app/components/SupportChatWidget';
-import UpgradeModal from '@/app/components/UpgradeModal';
+import dynamic from 'next/dynamic';
+
+const RegistrationPopup = dynamic(() => import('./RegistrationPopup'), { ssr: false });
+const SupportChatWidget = dynamic(() => import('@/app/components/SupportChatWidget'), { ssr: false });
+const UpgradeModal = dynamic(() => import('@/app/components/UpgradeModal'), { ssr: false });
+const DemoNLPAssistant = dynamic(() => import('./DemoNLPAssistant'), { ssr: false });
+const AICopilotLiveHUD = dynamic(() => import('./AICopilotLiveHUD'), { ssr: false });
+const PushNotificationSetup = dynamic(() => import('@/app/components/PushNotificationSetup'), { ssr: false });
 import WorkspaceSwitcher from '@/app/components/WorkspaceSwitcher';
-import VoiceAssistant from './VoiceAssistant';
-import DemoNLPAssistant from './DemoNLPAssistant';
-import AICopilotLiveHUD from './AICopilotLiveHUD';
 import { FaBolt } from 'react-icons/fa';
-import PushNotificationSetup from '@/app/components/PushNotificationSetup';
 
 export default function DashboardLayout({
     children,
@@ -101,9 +102,9 @@ export default function DashboardLayout({
 
     if (!isMounted || status === 'loading') {
         return (
-            <div className="min-h-screen bg-white text-slate-900 flex flex-col items-center justify-center p-4" suppressHydrationWarning>
+            <div className="min-h-screen bg-[#0f172a] text-slate-100 flex flex-col items-center justify-center p-4" suppressHydrationWarning>
                 <div className="flex flex-col items-center gap-4" suppressHydrationWarning>
-                    <div className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-xl shadow-slate-200 animate-pulse overflow-hidden bg-white" suppressHydrationWarning>
+                    <div className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-xl shadow-slate-900/50 animate-pulse overflow-hidden bg-white" suppressHydrationWarning>
                         <img
                             src="/logo.png?v=2"
                             alt="BillGST Logo"
@@ -111,8 +112,8 @@ export default function DashboardLayout({
                         />
                     </div>
                     <div className="flex flex-col items-center gap-2" suppressHydrationWarning>
-                        <div className="h-3.5 w-28 bg-slate-200 rounded-full animate-pulse" suppressHydrationWarning></div>
-                        <div className="h-2.5 w-36 bg-slate-100 rounded-full animate-pulse" suppressHydrationWarning></div>
+                        <div className="h-3.5 w-28 bg-slate-700 rounded-full animate-pulse" suppressHydrationWarning></div>
+                        <div className="h-2.5 w-36 bg-slate-800 rounded-full animate-pulse" suppressHydrationWarning></div>
                     </div>
                 </div>
             </div>
