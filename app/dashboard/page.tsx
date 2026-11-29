@@ -661,57 +661,65 @@ export default function DashboardPage() {
                             {/* Invoicing / Inventory Video */}
                             {(businessProfile?.modules?.inventory !== false || businessProfile?.modules?.invoicing !== false) && (
                                 <div className="shrink-0 snap-center flex flex-col items-center group" style={{ width: '75vw', maxWidth: '280px' }}>
-                                    <div className="relative overflow-hidden rounded-xl shadow-md border-[4px] border-white bg-black pointer-events-auto w-full transition-opacity duration-500" style={{ aspectRatio: '16/9' }}>
-                                        {playingVideo === inventoryVideos[invVideoIndex] ? (
-                                            <div className="absolute inset-0 flex items-center justify-center bg-white overflow-hidden">
-                                                <a
-                                                    href={`https://www.instagram.com/reel/${inventoryVideos[invVideoIndex]}/`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="flex flex-col items-center gap-2 text-white w-full h-full justify-center relative"
-                                                    onClick={() => setPlayingVideo(null)}
-                                                >
-                                                    <img src="/logo.png" alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(12px)', opacity: 0.8, position: 'absolute', inset: 0, transform: 'scale(1.1)' }} />
-                                                    <img src="/logo.png" alt="BillGST" style={{ width: '100%', height: '100%', objectFit: 'contain', position: 'absolute', inset: 0, zIndex: 1 }} />
-                                                    <div style={{ position: 'relative', zIndex: 10, width: '48px', height: '48px', background: 'rgba(220, 39, 67, 0.95)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 15px rgba(0,0,0,0.4)' }}>
-                                                        <svg viewBox="0 0 24 24" fill="white" width="20" height="20" style={{ marginLeft: '3px' }}>
+                                    <div className="relative overflow-hidden rounded-2xl shadow-lg border-2 border-white/80 bg-slate-900 pointer-events-auto w-full transition-all duration-300 hover:shadow-xl" style={{ aspectRatio: '16/9' }}>
+                                        <a
+                                            href={`https://www.instagram.com/reel/${inventoryVideos[invVideoIndex]}/`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="relative w-full h-full flex flex-col justify-between p-3.5 text-white overflow-hidden group/card cursor-pointer select-none"
+                                            style={{
+                                                background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%)',
+                                            }}
+                                        >
+                                            {/* Decorative background glow */}
+                                            <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-blue-400/25 blur-xl pointer-events-none"></div>
+                                            <div className="absolute -left-6 -bottom-6 w-24 h-24 rounded-full bg-indigo-500/25 blur-lg pointer-events-none"></div>
+
+                                            {/* Top Row: Badge + Logo */}
+                                            <div className="relative z-10 flex items-center justify-between w-full">
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-white/15 backdrop-blur-md border border-white/20 text-white shadow-xs">
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></span>
+                                                    Video Guide
+                                                </span>
+                                                <div className="w-6 h-6 rounded-md bg-white/20 backdrop-blur-md p-0.5 border border-white/30 flex items-center justify-center">
+                                                    <img src="/logo.png" alt="BillGST" className="w-full h-full object-contain" />
+                                                </div>
+                                            </div>
+
+                                            {/* Center: Frosted Glass Modern Play Button */}
+                                            <div className="relative z-10 flex items-center justify-center my-auto">
+                                                <div className="relative flex items-center justify-center group-hover/card:scale-110 transition-transform duration-300">
+                                                    <div className="absolute inset-0 rounded-full bg-white/20 blur-sm scale-125"></div>
+                                                    <div className="relative w-11 h-11 rounded-full bg-white text-blue-600 shadow-[0_6px_18px_rgba(0,0,0,0.35)] flex items-center justify-center border-2 border-white/90">
+                                                        <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 ml-0.5 text-blue-600">
                                                             <path d="M8 5v14l11-7z" />
                                                         </svg>
                                                     </div>
-                                                    <span style={{ position: 'relative', zIndex: 10, fontSize: '11px', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.7)', color: 'white', marginTop: '8px' }}>Instagram par dekhein</span>
-                                                </a>
-                                            </div>
-                                        ) : (
-                                            <div
-                                                style={{
-                                                    width: '100%', height: '100%',
-                                                    backgroundColor: 'white',
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', position: 'absolute', top: 0, left: 0, zIndex: 5,
-                                                    overflow: 'hidden'
-                                                }}
-                                                onClick={() => setPlayingVideo(inventoryVideos[invVideoIndex])}
-                                            >
-                                                <img src="/logo.png" alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(12px)', opacity: 0.6, position: 'absolute', inset: 0, transform: 'scale(1.1)' }} />
-                                                <img src="/logo.png" alt="BillGST" style={{ width: '100%', height: '100%', objectFit: 'contain', position: 'absolute', inset: 0, zIndex: 1 }} />
-                                                <div style={{
-                                                    position: 'relative', zIndex: 10,
-                                                    width: '40px', height: '40px', background: 'rgba(255, 255, 255, 0.95)',
-                                                    borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                    boxShadow: '0 4px 15px rgba(0,0,0,0.3)'
-                                                }}>
-                                                    <svg viewBox="0 0 24 24" fill="#dc2743" width="14" height="14" style={{ marginLeft: '4px' }}>
-                                                        <path d="M8 5v14l11-7z" />
-                                                    </svg>
                                                 </div>
-                                                <div style={{ position: 'absolute', bottom: '10px', color: 'white', fontWeight: 'bold', fontSize: '12px', zIndex: 10, textShadow: '1px 1px 3px rgba(0,0,0,0.7)' }}>Click to Play</div>
                                             </div>
-                                        )}
+
+                                            {/* Bottom: Feature Title + Call to action */}
+                                            <div className="relative z-10 flex items-center justify-between w-full pt-1">
+                                                <div className="flex flex-col">
+                                                    <span className="text-[12px] font-black tracking-tight text-white leading-tight drop-shadow-sm">
+                                                        Billing & Stock Demo
+                                                    </span>
+                                                    <span className="text-[10px] font-medium text-blue-100/90 leading-tight">
+                                                        Tap to watch on Insta
+                                                    </span>
+                                                </div>
+                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-white bg-blue-500/80 hover:bg-blue-500 px-2.5 py-1 rounded-full backdrop-blur-sm border border-white/25 shadow-xs transition-colors">
+                                                    Play ▶
+                                                </span>
+                                            </div>
+                                        </a>
 
                                         {/* Prev Button */}
                                         {inventoryVideos.length > 1 && (
                                             <button
-                                                onClick={() => setInvVideoIndex(prev => prev === 0 ? inventoryVideos.length - 1 : prev - 1)}
-                                                className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/80 transition-colors opacity-0 group-hover:opacity-100 z-10"
+                                                onClick={(e) => { e.preventDefault(); e.stopPropagation(); setInvVideoIndex(prev => prev === 0 ? inventoryVideos.length - 1 : prev - 1); }}
+                                                className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/80 transition-colors opacity-0 group-hover:opacity-100 z-20 text-xs"
+                                                aria-label="Previous Video"
                                             >
                                                 &#10094;
                                             </button>
@@ -719,8 +727,9 @@ export default function DashboardPage() {
                                         {/* Next Button */}
                                         {inventoryVideos.length > 1 && (
                                             <button
-                                                onClick={() => setInvVideoIndex(prev => (prev + 1) % inventoryVideos.length)}
-                                                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/80 transition-colors opacity-0 group-hover:opacity-100 z-10"
+                                                onClick={(e) => { e.preventDefault(); e.stopPropagation(); setInvVideoIndex(prev => (prev + 1) % inventoryVideos.length); }}
+                                                className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/80 transition-colors opacity-0 group-hover:opacity-100 z-20 text-xs"
+                                                aria-label="Next Video"
                                             >
                                                 &#10095;
                                             </button>
@@ -739,53 +748,59 @@ export default function DashboardPage() {
 
                             {/* Expenses / Accounting Video */}
                             {(businessProfile?.modules?.accounting !== false) && (
-                                <div className="shrink-0 snap-center flex flex-col items-center" style={{ width: '75vw', maxWidth: '280px' }}>
-                                    <div className="relative overflow-hidden rounded-xl shadow-md border-[4px] border-white bg-black pointer-events-auto w-full" style={{ aspectRatio: '16/9' }}>
-                                        {playingVideo === 'DZHTY54IR_l' ? (
-                                            <div className="absolute inset-0 flex items-center justify-center bg-white overflow-hidden">
-                                                <a
-                                                    href="https://www.instagram.com/reel/DZHTY54IR_l/"
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="flex flex-col items-center gap-2 text-white w-full h-full justify-center relative"
-                                                    onClick={() => setPlayingVideo(null)}
-                                                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}
-                                                >
-                                                    <img src="/logo.png" alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(12px)', opacity: 0.8, position: 'absolute', inset: 0, transform: 'scale(1.1)' }} />
-                                                    <img src="/logo.png" alt="BillGST" style={{ width: '100%', height: '100%', objectFit: 'contain', position: 'absolute', inset: 0, zIndex: 1 }} />
-                                                    <div style={{ position: 'relative', zIndex: 10, width: '48px', height: '48px', background: 'rgba(220, 39, 67, 0.95)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 15px rgba(0,0,0,0.4)' }}>
-                                                        <svg viewBox="0 0 24 24" fill="white" width="20" height="20" style={{ marginLeft: '3px' }}>
+                                <div className="shrink-0 snap-center flex flex-col items-center group" style={{ width: '75vw', maxWidth: '280px' }}>
+                                    <div className="relative overflow-hidden rounded-2xl shadow-lg border-2 border-white/80 bg-slate-900 pointer-events-auto w-full transition-all duration-300 hover:shadow-xl" style={{ aspectRatio: '16/9' }}>
+                                        <a
+                                            href="https://www.instagram.com/reel/DZHTY54IR_l/"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="relative w-full h-full flex flex-col justify-between p-3.5 text-white overflow-hidden group/card cursor-pointer select-none"
+                                            style={{
+                                                background: 'linear-gradient(135deg, #064e3b 0%, #047857 55%, #10b981 100%)',
+                                            }}
+                                        >
+                                            {/* Decorative background glow */}
+                                            <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-emerald-400/25 blur-xl pointer-events-none"></div>
+                                            <div className="absolute -left-6 -bottom-6 w-24 h-24 rounded-full bg-teal-500/25 blur-lg pointer-events-none"></div>
+
+                                            {/* Top Row: Badge + Logo */}
+                                            <div className="relative z-10 flex items-center justify-between w-full">
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-white/15 backdrop-blur-md border border-white/20 text-white shadow-xs">
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></span>
+                                                    Video Guide
+                                                </span>
+                                                <div className="w-6 h-6 rounded-md bg-white/20 backdrop-blur-md p-0.5 border border-white/30 flex items-center justify-center">
+                                                    <img src="/logo.png" alt="BillGST" className="w-full h-full object-contain" />
+                                                </div>
+                                            </div>
+
+                                            {/* Center: Frosted Glass Modern Play Button */}
+                                            <div className="relative z-10 flex items-center justify-center my-auto">
+                                                <div className="relative flex items-center justify-center group-hover/card:scale-110 transition-transform duration-300">
+                                                    <div className="absolute inset-0 rounded-full bg-white/20 blur-sm scale-125"></div>
+                                                    <div className="relative w-11 h-11 rounded-full bg-white text-emerald-600 shadow-[0_6px_18px_rgba(0,0,0,0.35)] flex items-center justify-center border-2 border-white/90">
+                                                        <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 ml-0.5 text-emerald-600">
                                                             <path d="M8 5v14l11-7z" />
                                                         </svg>
                                                     </div>
-                                                    <span style={{ position: 'relative', zIndex: 10, fontSize: '11px', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.7)', marginTop: '8px', color: 'white' }}>Instagram par dekhein</span>
-                                                </a>
-                                            </div>
-                                        ) : (
-                                            <div
-                                                style={{
-                                                    width: '100%', height: '100%',
-                                                    backgroundColor: 'white',
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', position: 'absolute', top: 0, left: 0, zIndex: 5,
-                                                    overflow: 'hidden'
-                                                }}
-                                                onClick={() => setPlayingVideo('DZHTY54IR_l')}
-                                            >
-                                                <img src="/logo.png" alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(12px)', opacity: 0.6, position: 'absolute', inset: 0, transform: 'scale(1.1)' }} />
-                                                <img src="/logo.png" alt="BillGST" style={{ width: '100%', height: '100%', objectFit: 'contain', position: 'absolute', inset: 0, zIndex: 1 }} />
-                                                <div style={{
-                                                    position: 'relative', zIndex: 10,
-                                                    width: '40px', height: '40px', background: 'rgba(255, 255, 255, 0.95)',
-                                                    borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                    boxShadow: '0 4px 15px rgba(0,0,0,0.3)'
-                                                }}>
-                                                    <svg viewBox="0 0 24 24" fill="#dc2743" width="14" height="14" style={{ marginLeft: '4px' }}>
-                                                        <path d="M8 5v14l11-7z" />
-                                                    </svg>
                                                 </div>
-                                                <div style={{ position: 'absolute', bottom: '10px', color: 'white', fontWeight: 'bold', fontSize: '12px', zIndex: 10, textShadow: '1px 1px 3px rgba(0,0,0,0.7)' }}>Click to Play</div>
                                             </div>
-                                        )}
+
+                                            {/* Bottom: Feature Title + Call to action */}
+                                            <div className="relative z-10 flex items-center justify-between w-full pt-1">
+                                                <div className="flex flex-col">
+                                                    <span className="text-[12px] font-black tracking-tight text-white leading-tight drop-shadow-sm">
+                                                        Daily Expense & Hisaab
+                                                    </span>
+                                                    <span className="text-[10px] font-medium text-emerald-100/90 leading-tight">
+                                                        Tap to watch on Insta
+                                                    </span>
+                                                </div>
+                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-white bg-emerald-600/80 hover:bg-emerald-600 px-2.5 py-1 rounded-full backdrop-blur-sm border border-white/25 shadow-xs transition-colors">
+                                                    Play ▶
+                                                </span>
+                                            </div>
+                                        </a>
                                     </div>
                                     <div className="mt-2 text-center bg-white px-4 py-1.5 rounded-full shadow-sm border border-gray-100">
                                         <span className="text-xs font-bold text-gray-800 tracking-wide uppercase">💸 Expense Tracking</span>
@@ -795,53 +810,59 @@ export default function DashboardPage() {
 
                             {/* Attendance / Staff Video */}
                             {(businessProfile?.modules?.staff !== false) && (
-                                <div className="shrink-0 snap-center flex flex-col items-center" style={{ width: '75vw', maxWidth: '280px' }}>
-                                    <div className="relative overflow-hidden rounded-xl shadow-md border-[4px] border-white bg-black pointer-events-auto w-full" style={{ aspectRatio: '16/9' }}>
-                                        {playingVideo === 'DZARRuCI0rT' ? (
-                                            <div className="absolute inset-0 flex items-center justify-center bg-white overflow-hidden">
-                                                <a
-                                                    href="https://www.instagram.com/reel/DZARRuCI0rT/"
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="flex flex-col items-center gap-2 text-white w-full h-full justify-center relative"
-                                                    onClick={() => setPlayingVideo(null)}
-                                                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}
-                                                >
-                                                    <img src="/logo.png" alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(12px)', opacity: 0.8, position: 'absolute', inset: 0, transform: 'scale(1.1)' }} />
-                                                    <img src="/logo.png" alt="BillGST" style={{ width: '100%', height: '100%', objectFit: 'contain', position: 'absolute', inset: 0, zIndex: 1 }} />
-                                                    <div style={{ position: 'relative', zIndex: 10, width: '48px', height: '48px', background: 'rgba(220, 39, 67, 0.95)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 15px rgba(0,0,0,0.4)' }}>
-                                                        <svg viewBox="0 0 24 24" fill="white" width="20" height="20" style={{ marginLeft: '3px' }}>
+                                <div className="shrink-0 snap-center flex flex-col items-center group" style={{ width: '75vw', maxWidth: '280px' }}>
+                                    <div className="relative overflow-hidden rounded-2xl shadow-lg border-2 border-white/80 bg-slate-900 pointer-events-auto w-full transition-all duration-300 hover:shadow-xl" style={{ aspectRatio: '16/9' }}>
+                                        <a
+                                            href="https://www.instagram.com/reel/DZARRuCI0rT/"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="relative w-full h-full flex flex-col justify-between p-3.5 text-white overflow-hidden group/card cursor-pointer select-none"
+                                            style={{
+                                                background: 'linear-gradient(135deg, #3b0764 0%, #6d28d9 55%, #8b5cf6 100%)',
+                                            }}
+                                        >
+                                            {/* Decorative background glow */}
+                                            <div className="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-purple-400/25 blur-xl pointer-events-none"></div>
+                                            <div className="absolute -left-6 -bottom-6 w-24 h-24 rounded-full bg-violet-500/25 blur-lg pointer-events-none"></div>
+
+                                            {/* Top Row: Badge + Logo */}
+                                            <div className="relative z-10 flex items-center justify-between w-full">
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-white/15 backdrop-blur-md border border-white/20 text-white shadow-xs">
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></span>
+                                                    Video Guide
+                                                </span>
+                                                <div className="w-6 h-6 rounded-md bg-white/20 backdrop-blur-md p-0.5 border border-white/30 flex items-center justify-center">
+                                                    <img src="/logo.png" alt="BillGST" className="w-full h-full object-contain" />
+                                                </div>
+                                            </div>
+
+                                            {/* Center: Frosted Glass Modern Play Button */}
+                                            <div className="relative z-10 flex items-center justify-center my-auto">
+                                                <div className="relative flex items-center justify-center group-hover/card:scale-110 transition-transform duration-300">
+                                                    <div className="absolute inset-0 rounded-full bg-white/20 blur-sm scale-125"></div>
+                                                    <div className="relative w-11 h-11 rounded-full bg-white text-purple-600 shadow-[0_6px_18px_rgba(0,0,0,0.35)] flex items-center justify-center border-2 border-white/90">
+                                                        <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 ml-0.5 text-purple-600">
                                                             <path d="M8 5v14l11-7z" />
                                                         </svg>
                                                     </div>
-                                                    <span style={{ position: 'relative', zIndex: 10, fontSize: '11px', fontWeight: 700, textShadow: '0 1px 4px rgba(0,0,0,0.7)', marginTop: '8px', color: 'white' }}>Instagram par dekhein</span>
-                                                </a>
-                                            </div>
-                                        ) : (
-                                            <div
-                                                style={{
-                                                    width: '100%', height: '100%',
-                                                    backgroundColor: 'white',
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', position: 'absolute', top: 0, left: 0, zIndex: 5,
-                                                    overflow: 'hidden'
-                                                }}
-                                                onClick={() => setPlayingVideo('DZARRuCI0rT')}
-                                            >
-                                                <img src="/logo.png" alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(12px)', opacity: 0.6, position: 'absolute', inset: 0, transform: 'scale(1.1)' }} />
-                                                <img src="/logo.png" alt="BillGST" style={{ width: '100%', height: '100%', objectFit: 'contain', position: 'absolute', inset: 0, zIndex: 1 }} />
-                                                <div style={{
-                                                    position: 'relative', zIndex: 10,
-                                                    width: '40px', height: '40px', background: 'rgba(255, 255, 255, 0.95)',
-                                                    borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                                    boxShadow: '0 4px 15px rgba(0,0,0,0.3)'
-                                                }}>
-                                                    <svg viewBox="0 0 24 24" fill="#dc2743" width="14" height="14" style={{ marginLeft: '4px' }}>
-                                                        <path d="M8 5v14l11-7z" />
-                                                    </svg>
                                                 </div>
-                                                <div style={{ position: 'absolute', bottom: '10px', color: 'white', fontWeight: 'bold', fontSize: '12px', zIndex: 10, textShadow: '1px 1px 3px rgba(0,0,0,0.7)' }}>Click to Play</div>
                                             </div>
-                                        )}
+
+                                            {/* Bottom: Feature Title + Call to action */}
+                                            <div className="relative z-10 flex items-center justify-between w-full pt-1">
+                                                <div className="flex flex-col">
+                                                    <span className="text-[12px] font-black tracking-tight text-white leading-tight drop-shadow-sm">
+                                                        Staff & Attendance
+                                                    </span>
+                                                    <span className="text-[10px] font-medium text-purple-100/90 leading-tight">
+                                                        Tap to watch on Insta
+                                                    </span>
+                                                </div>
+                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-white bg-purple-600/80 hover:bg-purple-600 px-2.5 py-1 rounded-full backdrop-blur-sm border border-white/25 shadow-xs transition-colors">
+                                                    Play ▶
+                                                </span>
+                                            </div>
+                                        </a>
                                     </div>
                                     <div className="mt-2 text-center bg-white px-4 py-1.5 rounded-full shadow-sm border border-gray-100">
                                         <span className="text-xs font-bold text-gray-800 tracking-wide uppercase">👥 Staff Attendance</span>
