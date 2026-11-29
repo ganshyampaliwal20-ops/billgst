@@ -104,11 +104,11 @@ export default function DashboardLayout({
         return (
             <div className="min-h-screen bg-[#0f172a] text-slate-100 flex flex-col items-center justify-center p-4" suppressHydrationWarning>
                 <div className="flex flex-col items-center gap-4" suppressHydrationWarning>
-                    <div className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-xl shadow-slate-900/50 animate-pulse overflow-hidden bg-white" suppressHydrationWarning>
+                    <div className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-xl shadow-slate-900/50 animate-pulse overflow-hidden bg-white p-2" suppressHydrationWarning>
                         <img
                             src="/logo.png?v=2"
                             alt="BillGST Logo"
-                            className="w-16 h-16 object-contain"
+                            className="w-full h-full object-contain"
                         />
                     </div>
                     <div className="flex flex-col items-center gap-2" suppressHydrationWarning>
@@ -431,19 +431,19 @@ export default function DashboardLayout({
                             <div className="flex items-center justify-between w-full h-full relative">
                                 {/* Left Side: Logo + Business Name */}
                                 <div className="flex items-center gap-3">
-                                    <Link href="/dashboard" className="flex items-center gap-2 md:gap-3 group" style={{ paddingLeft: '11px', paddingRight: '11px', marginBottom: '0px' }}>
-                                        <div className="relative w-16 h-12 md:w-11 md:h-11 rounded-lg md:rounded-xl overflow-hidden shadow-md border-2 border-slate-200 group-hover:border-slate-400 transition-all flex-shrink-0 bg-white">
+                                    <Link href="/dashboard" className="flex items-center gap-2.5 group" style={{ paddingLeft: '4px', marginBottom: '0px' }}>
+                                        <div className="relative w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-xl p-1 overflow-hidden shadow-xs border border-slate-200 group-hover:border-slate-400 transition-all flex-shrink-0 bg-white">
                                             <Image
                                                 src={businessProfile?.logo || "/logo.png"}
                                                 alt="Business Logo"
                                                 fill
-                                                className="object-contain bg-white"
+                                                className="object-contain p-0.5 bg-white"
                                                 onError={(e) => {
                                                     e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z'/%3E%3C/svg%3E"
                                                 }}
                                             />
                                         </div>
-                                        <div className="flex flex-col max-w-[120px] md:max-w-[200px]">
+                                        <div className="flex flex-col max-w-[140px] md:max-w-[200px]">
                                             <h1 className="font-bold text-slate-900 text-sm md:text-base truncate tracking-tight">{businessProfile?.name || 'BillGST'}</h1>
                                         </div>
                                     </Link>
