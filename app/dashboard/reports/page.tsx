@@ -52,6 +52,13 @@ function ReportsContent() {
         const monthlyExpenses = Array(12).fill(0);
         const monthlyCost = Array(12).fill(0);
 
+        const productsById = new Map<string, any>();
+        const productsByName = new Map<string, any>();
+        (products || []).forEach((p: any) => {
+            if (p?.id) productsById.set(p.id, p);
+            if (p?.name) productsByName.set(p.name, p);
+        });
+
         (invoices || []).forEach((inv: any) => {
             if (!inv.invoice_date || inv.status === 'CANCELLED') return;
             const d = new Date(inv.invoice_date);
@@ -60,7 +67,7 @@ function ReportsContent() {
             let invCost = 0;
             if (inv.items && Array.isArray(inv.items)) {
                 inv.items.forEach((item: any) => {
-                    const product = (products || []).find((p: any) => p.id === item.product_id || p.name === item.product_name);
+                    const product = productsById.get(item.product_id) || productsByName.get(item.product_name);
                     const quantity = parseFloat(item.quantity) || 0;
                     if (product && product.purchase_price > 0) {
                         invCost += (parseFloat(product.purchase_price) * quantity);
@@ -196,7 +203,17 @@ function ReportsContent() {
         }
     }, [isClient, invoices, expenses]);
 
-    if (!isClient) return null;
+    if (!isClient) return (
+        <div className="w-full h-full p-4 md:p-6 animate-pulse flex flex-col gap-4 md:gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="h-28 bg-white rounded-2xl border border-slate-100"></div>
+                <div className="h-28 bg-white rounded-2xl border border-slate-100"></div>
+                <div className="h-28 bg-white rounded-2xl border border-slate-100"></div>
+                <div className="h-28 bg-white rounded-2xl border border-slate-100"></div>
+            </div>
+            <div className="h-64 bg-white rounded-2xl border border-slate-100"></div>
+        </div>
+    );
 
     const now = new Date();
     const filterDataByPeriod = (list: any[], dateField: string) => {
@@ -225,11 +242,17 @@ function ReportsContent() {
     const totalRevenue = filteredInvoices.filter((i: any) => i.status !== 'CANCELLED').reduce((a: any, b: any) => a + parseFloat(b.total_amount || 0), 0) || 0;
     const totalExpenses = filteredExpenses.reduce((a: any, b: any) => a + parseFloat(b.amount || 0), 0) || 0;
 
+    const productsLookup = new Map<string, any>();
+    (products || []).forEach((p: any) => {
+        if (p?.id) productsLookup.set(p.id, p);
+        if (p?.name) productsLookup.set(p.name, p);
+    });
+
     let totalCostOfGoods = 0;
     filteredInvoices.filter((i: any) => i.status !== 'CANCELLED').forEach((inv: any) => {
         if (inv.items && Array.isArray(inv.items)) {
             inv.items.forEach((item: any) => {
-                const product = (products || []).find((p: any) => p.id === item.product_id || p.name === item.product_name);
+                const product = productsLookup.get(item.product_id) || productsLookup.get(item.product_name);
                 const quantity = parseFloat(item.quantity) || 0;
                 if (product && product.purchase_price > 0) {
                     totalCostOfGoods += (parseFloat(product.purchase_price) * quantity);

@@ -1,7 +1,7 @@
 /* eslint-disable */
 'use client';
 
-import { useState, useEffect, useRef, Suspense } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from '@/lib/store';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -10,17 +10,15 @@ import {
     FaRobot, FaCheck, FaTimes, FaCamera, FaUserPlus, FaFileInvoice,
     FaBox, FaTruck, FaReceipt, FaRoad, FaCogs, FaChevronLeft, FaEye, FaSearch, FaEllipsisV, FaQrcode
 } from "react-icons/fa";
-import { Html5Qrcode, Html5QrcodeScanner } from "html5-qrcode";
+// html5-qrcode dynamically imported when scanner opens
 import Link from 'next/link';
 import { toast } from 'react-hot-toast';
 import { translations } from '@/lib/translations';
-import RegistrationPopup from '@/app/dashboard/RegistrationPopup';
 import LoginPrompt from '@/app/components/LoginPrompt';
 import { useSession } from 'next-auth/react';
 import { calculateInvoiceTotal } from '@/lib/gst-calculator';
 import { DOC_TYPES, DOC_LABELS } from '@/lib/constants';
-import Tesseract from 'tesseract.js';
-// pdf-generator imported dynamically below
+// tesseract.js & pdf-generator imported dynamically when used
 import { getVisitingCardText } from '@/lib/whatsapp-utils';
 
 // Proper UUID v4 generator
@@ -143,9 +141,9 @@ function NewInvoiceContent() {
     // Reference
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // Safe Data
-    const safeCustomers = (Array.isArray(customers) ? customers : []).filter((c: any) => c?.id && c?.name);
-    const safeProducts = (Array.isArray(products) ? products : []).filter((p: any) => p?.id && p?.name && p?.status !== 'INACTIVE');
+    // Safe Data (memoized to prevent extra filtering passes)
+    const safeCustomers = useMemo(() => (Array.isArray(customers) ? customers : []).filter((c: any) => c?.id && c?.name), [customers]);
+    const safeProducts = useMemo(() => (Array.isArray(products) ? products : []).filter((p: any) => p?.id && p?.name && p?.status !== 'INACTIVE'), [products]);
 
     // Mount effect for initialization
     useEffect(() => {
@@ -364,28 +362,32 @@ function NewInvoiceContent() {
 
     // ================= SCANNER LOGIC =================
 
-    // For Camera Scanner
+    // For Camera Scanner (lazy-loaded only when opened)
     useEffect(() => {
-        let scanner: Html5Qrcode | null = null;
-        if (showCameraScanner) {
+        if (!showCameraScanner) return;
+        let scanner: any = null;
+        let cancelled = false;
+
+        import("html5-qrcode").then(({ Html5Qrcode }) => {
+            if (cancelled) return;
             scanner = new Html5Qrcode("reader-invoice");
             scanner.start(
                 { facingMode: "environment" },
                 { fps: 10, qrbox: { width: 250, height: 250 } },
-                (decodedText) => {
+                (decodedText: string) => {
                     if (scanner && scanner.isScanning) {
                         scanner.stop().then(() => {
                             scanner?.clear();
                             setShowCameraScanner(false);
                             processBarcode(decodedText);
-                        }).catch(e => {
+                        }).catch(() => {
                             setShowCameraScanner(false);
                             processBarcode(decodedText);
                         });
                     }
                 },
-                (errorMessage) => { }
-            ).catch(error => {
+                () => { }
+            ).catch((error: any) => {
                 const errStr = String(error);
                 if (errStr.includes("NotAllowedError") || errStr.includes("Permission denied")) {
                     toast.error("Camera access denied! Please allow Camera permission from Android Settings.");
@@ -394,12 +396,17 @@ function NewInvoiceContent() {
                 }
                 setShowCameraScanner(false);
             });
-        }
+        }).catch(() => {
+            toast.error("Scanner failed to load");
+            setShowCameraScanner(false);
+        });
+
         return () => {
+            cancelled = true;
             if (scanner && scanner.isScanning) {
                 scanner.stop().then(() => {
                     scanner?.clear();
-                }).catch(e => console.error(e));
+                }).catch((e: any) => console.error(e));
             }
         };
     }, [showCameraScanner]);
@@ -471,8 +478,8 @@ function NewInvoiceContent() {
 
     // ================= DATA FETCHING =================
 
-    // Totals Calculation
-    const calculateTotals = () => {
+    // Totals Calculation (memoized)
+    const totals = useMemo(() => {
         const isInclusive = settings.taxType === 'INCLUSIVE';
         const breakdown = calculateInvoiceTotal(selectedItems, isInterState, isInclusive);
         const subtotal = breakdown.subtotal;
@@ -480,9 +487,7 @@ function NewInvoiceContent() {
         const grandTotal = breakdown.total_amount - discountAmt + Number(extraCharge) + Number(shippingCharge);
 
         return { subtotal, gst: breakdown.cgst_amount + breakdown.sgst_amount + breakdown.igst_amount, discountAmt, grandTotal, breakdown };
-    };
-
-    const totals = calculateTotals();
+    }, [selectedItems, isInterState, settings.taxType, discountPct, extraCharge, shippingCharge]);
 
     // Handlers
     const createEmptyItem = () => ({ product_id: '', product_name: '', quantity: 1, unit_price: 0, gst_rate: 18, hsn_code: '', unit: 'PCS' });
@@ -527,31 +532,62 @@ function NewInvoiceContent() {
         });
     };
 
-    const getCustomerBalance = (custId: string) => {
+    const selectedCustomerBalance = useMemo(() => {
+        if (!customerId) return 0;
+        const cust = safeCustomers.find(c => c.id === customerId);
+        const custPhone = (cust?.phone || '').replace(/\D/g, '');
+        const custName = (cust?.name || '').trim().toLowerCase();
+
+        let due = Number(cust?.opening_balance || 0);
+        for (const inv of (invoices || [])) {
+            if (editInvoiceId && inv.id === editInvoiceId) continue;
+            const isUnpaid = (inv.status || '').toUpperCase() !== 'PAID';
+            const isNotEstimate = !['QUOTATION', 'DELIVERY_CHALLAN', 'PROFORMA_INVOICE', 'E_WAY_BILL'].includes((inv.type || '').toUpperCase());
+            if (!isUnpaid || !isNotEstimate) continue;
+
+            const invCustId = inv.customer?.id || inv.customer_id;
+            const iPhone = (inv.customer?.phone || '').replace(/\D/g, '');
+            const iName = (inv.customer?.name || '').trim().toLowerCase();
+
+            const matched =
+                (invCustId && invCustId === customerId) ||
+                (custPhone && custPhone.length >= 10 && iPhone && custPhone === iPhone) ||
+                (custName && custName !== 'cash sale' && iName === custName);
+
+            if (matched) {
+                due += Math.max((Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0), 0);
+            }
+        }
+        return due;
+    }, [customerId, safeCustomers, invoices, editInvoiceId]);
+
+    const getCustomerBalance = useCallback((custId: string) => {
         if (!custId) return 0;
+        if (custId === customerId) return selectedCustomerBalance;
         const cust = safeCustomers.find(c => c.id === custId);
         const custPhone = (cust?.phone || '').replace(/\D/g, '');
         const custName = (cust?.name || '').trim().toLowerCase();
 
         let due = Number(cust?.opening_balance || 0);
-        const custInvs = (invoices || []).filter((inv: any) => {
-            if (editInvoiceId && inv.id === editInvoiceId) return false;
+        for (const inv of (invoices || [])) {
+            if (editInvoiceId && inv.id === editInvoiceId) continue;
             const isUnpaid = (inv.status || '').toUpperCase() !== 'PAID';
             const isNotEstimate = !['QUOTATION', 'DELIVERY_CHALLAN', 'PROFORMA_INVOICE', 'E_WAY_BILL'].includes((inv.type || '').toUpperCase());
-            if (!isUnpaid || !isNotEstimate) return false;
+            if (!isUnpaid || !isNotEstimate) continue;
 
             const invCustId = inv.customer?.id || inv.customer_id;
-            if (invCustId && invCustId === custId) return true;
             const iPhone = (inv.customer?.phone || '').replace(/\D/g, '');
-            if (custPhone && custPhone.length >= 10 && iPhone && custPhone === iPhone) return true;
             const iName = (inv.customer?.name || '').trim().toLowerCase();
-            if (custName && custName !== 'cash sale' && iName === custName) return true;
-
-            return false;
-        });
-        due += custInvs.reduce((sum: number, inv: any) => sum + Math.max((Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0), 0), 0);
+            if (
+                (invCustId && invCustId === custId) ||
+                (custPhone && custPhone.length >= 10 && iPhone && custPhone === iPhone) ||
+                (custName && custName !== 'cash sale' && iName === custName)
+            ) {
+                due += Math.max((Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0), 0);
+            }
+        }
         return due;
-    };
+    }, [customerId, selectedCustomerBalance, safeCustomers, invoices, editInvoiceId]);
 
     const startVoiceBilling = async () => {
         if (typeof window === 'undefined') return;
@@ -834,6 +870,7 @@ function NewInvoiceContent() {
         setIsScanning(true);
         setScanProgress(0);
         try {
+            const { default: Tesseract } = await import('tesseract.js');
             const result = await Tesseract.recognize(file, 'eng', { logger: m => { if (m.status === 'recognizing text') setScanProgress(Math.floor(m.progress * 100)); } });
             // Logic to parse text and add items... (simplified for now)
             toast.success('Scan complete');
@@ -1093,7 +1130,15 @@ function NewInvoiceContent() {
         }
     };
 
-    if (!isClient) return null;
+    if (!isClient) {
+        return (
+            <div className="w-full min-h-screen bg-[#F7F8FC] p-4 md:p-6 animate-pulse flex flex-col gap-4">
+                <div className="h-24 bg-white rounded-2xl border border-slate-200"></div>
+                <div className="h-44 bg-white rounded-2xl border border-slate-200"></div>
+                <div className="h-56 bg-white rounded-2xl border border-slate-200"></div>
+            </div>
+        );
+    }
 
     const selectedCustomer = safeCustomers.find(c => c.id === customerId);
 
@@ -1101,7 +1146,6 @@ function NewInvoiceContent() {
         <div className="new-invoice-page text-slate-900">
             <style dangerouslySetInnerHTML={{
                 __html: `
-                @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
                 :root {
                   --navy-deep:#0F1229;
                   --navy-mid:#171B3D;
@@ -2759,7 +2803,6 @@ function NewInvoiceContent() {
             )}
 
             <input ref={fileInputRef} type="file" className="hidden" accept="image/*" onChange={onFileChange} />
-            <RegistrationPopup />
             {showLoginPrompt && <LoginPrompt message="Login to cloud for full safe mode sync." returnUrl="/dashboard/invoices/new" />}
             {/* HTML PREVIEW MODAL */}
             {showPreviewModal && (

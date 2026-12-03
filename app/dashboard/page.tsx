@@ -4,7 +4,7 @@ import { FaFileInvoice, FaRupeeSign, FaUsers, FaBox, FaChartLine, FaClock, FaRec
 import { toast } from 'react-hot-toast';
 import { useStore } from '@/lib/store';
 import Link from 'next/link';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import { translations, getTranslations } from '@/lib/translations';
 import { formatCurrency, formatCompactNumber } from '@/lib/utils';
 import { openWhatsAppChat } from '@/lib/whatsapp-utils';
@@ -135,12 +135,9 @@ export default function DashboardPage() {
             const bannerDismissed = localStorage.getItem('setupBannerDismissed');
             if (bannerDismissed) setShowSetupBanner(false);
         } catch (e) { /* ignore */ }
-        // setInterval removed
         fetchCustomers();
         fetchProducts();
         fetchInvoices();
-        fetchBusinessProfile();
-        // clearInterval removed
     }, []);
 
     useEffect(() => {
@@ -347,15 +344,18 @@ export default function DashboardPage() {
         };
     }, [isClient, invoices, period]);
 
-    if (!isClient) return (
-        <div className="flex h-screen w-full items-center justify-center bg-[#f0f2fa]">
-            <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-        </div>
+    const { totalSales, totalProfit, invoiceCount } = useMemo(
+        () => (isClient ? getAnalytics(period, customRange) : { totalSales: 0, totalProfit: 0, invoiceCount: 0 }),
+        [isClient, invoices, products, period, customRange]
     );
-
-    const { totalSales, totalProfit, invoiceCount } = getAnalytics(period, customRange);
-    const topProducts = getTopProducts() || [];
-    const lowStockItems = (products || []).filter((p: any) => Number(p.stock_quantity) < Number(p.low_stock_alert || 10)).length;
+    const topProducts = useMemo(
+        () => (isClient ? (getTopProducts() || []) : []),
+        [isClient, invoices]
+    );
+    const lowStockItems = useMemo(
+        () => (products || []).filter((p: any) => Number(p.stock_quantity) < Number(p.low_stock_alert || 10)).length,
+        [products]
+    );
 
     const getGreeting = () => {
         const hour = currentTime.getHours();
@@ -364,38 +364,61 @@ export default function DashboardPage() {
         return t.goodEvening;
     };
 
-    const todayDate = new Date();
-    const todaySales = (invoices || [])
-        .filter((inv: any) => {
-            if (['QUOTATION', 'DELIVERY_CHALLAN', 'E_WAY_BILL', 'PROFORMA_INVOICE'].includes(inv.type || '')) return false;
-            if (!inv.invoice_date) return false;
-            const d = new Date(inv.invoice_date);
-            return d.getFullYear() === todayDate.getFullYear() && d.getMonth() === todayDate.getMonth() && d.getDate() === todayDate.getDate();
-        })
-        .reduce((acc: number, inv: any) => acc + (parseFloat(inv.total_amount) || parseFloat(inv.subtotal) || 0), 0);
+    const todaySales = useMemo(() => {
+        const todayDate = new Date();
+        return (invoices || [])
+            .filter((inv: any) => {
+                if (['QUOTATION', 'DELIVERY_CHALLAN', 'E_WAY_BILL', 'PROFORMA_INVOICE'].includes(inv.type || '')) return false;
+                if (!inv.invoice_date) return false;
+                const d = new Date(inv.invoice_date);
+                return d.getFullYear() === todayDate.getFullYear() && d.getMonth() === todayDate.getMonth() && d.getDate() === todayDate.getDate();
+            })
+            .reduce((acc: number, inv: any) => acc + (parseFloat(inv.total_amount) || parseFloat(inv.subtotal) || 0), 0);
+    }, [invoices]);
 
-    const pendingInvoices = (invoices || []).filter((inv: any) => inv.status !== 'PAID');
-    const pendingByCustomer = pendingInvoices.reduce((acc: any, inv: any) => {
-        const id = inv.customer_id || inv.customer?.id;
-        const custObj = (customers || []).find((c: any) => c.id === id);
-        if (!acc[id]) {
-            acc[id] = {
-                id,
-                name: inv.customer?.name || 'Unknown',
-                phone: inv.customer?.phone || '',
-                totalPending: 0,
-                invoiceCount: 0,
-                lastInvoiceDate: inv.invoice_date,
-                promise_date: custObj?.promise_date || null
-            };
-        }
-        acc[id].totalPending += parseFloat(inv.total_amount) || 0;
-        acc[id].invoiceCount += 1;
-        return acc;
-    }, {});
-    const pendingCustomersList = Object.values(pendingByCustomer)
-        .filter((c: any) => c.name.toLowerCase().includes(collectionSearch.toLowerCase()))
-        .sort((a: any, b: any) => b.totalPending - a.totalPending);
+    const pendingCustomersList = useMemo(() => {
+        const custMap = new Map<string, any>();
+        (customers || []).forEach((c: any) => {
+            if (c?.id) custMap.set(c.id, c);
+        });
+        const pendingInvoices = (invoices || []).filter((inv: any) => inv.status !== 'PAID');
+        const pendingByCustomer = pendingInvoices.reduce((acc: any, inv: any) => {
+            const id = inv.customer_id || inv.customer?.id;
+            const custObj = custMap.get(id);
+            if (!acc[id]) {
+                acc[id] = {
+                    id,
+                    name: inv.customer?.name || 'Unknown',
+                    phone: inv.customer?.phone || '',
+                    totalPending: 0,
+                    invoiceCount: 0,
+                    lastInvoiceDate: inv.invoice_date,
+                    promise_date: custObj?.promise_date || null
+                };
+            }
+            acc[id].totalPending += parseFloat(inv.total_amount) || 0;
+            acc[id].invoiceCount += 1;
+            return acc;
+        }, {});
+        return Object.values(pendingByCustomer)
+            .filter((c: any) => c.name.toLowerCase().includes(collectionSearch.toLowerCase()))
+            .sort((a: any, b: any) => b.totalPending - a.totalPending);
+    }, [invoices, customers, collectionSearch]);
+
+    if (!isClient) return (
+        <div className="w-full h-full p-4 md:p-6 animate-pulse flex flex-col gap-4">
+            <div className="h-8 bg-slate-200/60 rounded-lg w-48"></div>
+            <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
+                <div className="h-20 bg-white rounded-2xl border border-slate-100"></div>
+                <div className="h-20 bg-white rounded-2xl border border-slate-100"></div>
+                <div className="h-20 bg-white rounded-2xl border border-slate-100"></div>
+                <div className="h-20 bg-white rounded-2xl border border-slate-100"></div>
+                <div className="h-20 bg-white rounded-2xl border border-slate-100"></div>
+                <div className="h-20 bg-white rounded-2xl border border-slate-100"></div>
+            </div>
+            <div className="h-44 bg-white rounded-2xl border border-slate-100"></div>
+        </div>
+    );
 
     const formatLakhs = (val: number) => {
         if (val >= 10000000) return `₹${(val / 10000000).toFixed(2)} Cr`;
@@ -635,21 +658,21 @@ export default function DashboardPage() {
                 <div className="qa-grid">
                     {businessProfile?.modules?.invoicing !== false && (
                         <>
-                            <Link href="/dashboard/invoices/new" className="qa-card" style={{ animationDelay: ".05s" }}><span className="qa-icon">🧾</span><span className="qa-label">{t.newInvoice}</span></Link>
-                            <Link href="/dashboard/customers" className="qa-card" style={{ animationDelay: ".08s" }}><span className="qa-icon">👤</span><span className="qa-label">{t.addCustomer}</span></Link>
+                            <Link href="/dashboard/invoices/new" prefetch={true} className="qa-card" style={{ animationDelay: ".05s" }}><span className="qa-icon">🧾</span><span className="qa-label">{t.newInvoice}</span></Link>
+                            <Link href="/dashboard/customers" prefetch={true} className="qa-card" style={{ animationDelay: ".08s" }}><span className="qa-icon">👤</span><span className="qa-label">{t.addCustomer}</span></Link>
                         </>
                     )}
                     {businessProfile?.modules?.inventory !== false && (
-                        <Link href="/dashboard/inventory" className="qa-card" style={{ animationDelay: ".11s" }}><span className="qa-icon">📦</span><span className="qa-label">{t.addProduct}</span></Link>
+                        <Link href="/dashboard/inventory" prefetch={true} className="qa-card" style={{ animationDelay: ".11s" }}><span className="qa-icon">📦</span><span className="qa-label">{t.addProduct}</span></Link>
                     )}
                     {(businessProfile?.modules?.invoicing !== false || businessProfile?.modules?.inventory !== false) && (
-                        <Link href="/dashboard/reports" className="qa-card" style={{ animationDelay: ".14s" }}><span className="qa-icon">📊</span><span className="qa-label">{t.viewReports}</span></Link>
+                        <Link href="/dashboard/reports" prefetch={true} className="qa-card" style={{ animationDelay: ".14s" }}><span className="qa-icon">📊</span><span className="qa-label">{t.viewReports}</span></Link>
                     )}
                     {businessProfile?.modules?.staff !== false && (
-                        <Link href="/dashboard/staff" className="qa-card" style={{ animationDelay: ".17s" }}><span className="qa-icon">👥</span><span className="qa-label">{t.attendance || 'Attendance'}</span></Link>
+                        <Link href="/dashboard/staff" prefetch={true} className="qa-card" style={{ animationDelay: ".17s" }}><span className="qa-icon">👥</span><span className="qa-label">{t.attendance || 'Attendance'}</span></Link>
                     )}
                     {businessProfile?.modules?.accounting !== false && (
-                        <Link href="/dashboard/expenses" className="qa-card" style={{ animationDelay: ".2s" }}><span className="qa-icon">💸</span><span className="qa-label">{t.expenses}</span></Link>
+                        <Link href="/dashboard/expenses" prefetch={true} className="qa-card" style={{ animationDelay: ".2s" }}><span className="qa-icon">💸</span><span className="qa-label">{t.expenses}</span></Link>
                     )}
                 </div>
 

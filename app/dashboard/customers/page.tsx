@@ -289,7 +289,12 @@ export default function CustomersPage() {
         setIsLoadingMore(false);
     };
 
-    if (!isClient) return null;
+    if (!isClient) return (
+        <div className="w-full h-full p-4 md:p-6 animate-pulse flex flex-col gap-4">
+            <div className="h-16 bg-white rounded-2xl border border-slate-100"></div>
+            <div className="h-48 bg-white rounded-2xl border border-slate-100"></div>
+        </div>
+    );
 
     return (
         <div style={{ background: '#f4f6fc', minHeight: '100vh', paddingBottom: '30px' }}>

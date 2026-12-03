@@ -1,10 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
-
-const BusinessExpensesPage = dynamic(() => import('./BusinessExpenses'), {
-  loading: () => <div className="p-8 text-center text-gray-400">Loading Business Expenses...</div>
-});
+import BusinessExpensesPage from './BusinessExpenses';
 
 const PersonalExpenses = dynamic(() => import('./PersonalExpenses'), {
   loading: () => <div className="p-8 text-center text-gray-400">Loading Personal Expenses...</div>

@@ -20,7 +20,11 @@ export default function KharchaTrackerPage() {
       try { localData = JSON.parse(saved); } catch (e) { }
     }
 
-    // Sync from server
+    // Show cached local data IMMEDIATELY without blocking on server network
+    setInitialData(localData);
+    setIsLoading(false);
+
+    // Sync from server in background
     fetch('/api/hisaab/personal')
       .then(res => res.json())
       .then(data => {
@@ -47,19 +51,11 @@ export default function KharchaTrackerPage() {
           if (preferServer) {
             setInitialData(serverData);
             localStorage.setItem(storageKey, JSON.stringify(serverData));
-          } else {
-            setInitialData(localData);
           }
-        } else {
-          setInitialData(localData);
         }
       })
       .catch(err => {
         console.error('Failed to sync personal expenses from server', err);
-        setInitialData(localData);
-      })
-      .finally(() => {
-        setIsLoading(false);
       });
   }, [session, status]);
 

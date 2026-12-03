@@ -4,7 +4,30 @@ import { v4 as uuidv4 } from 'uuid';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 
+let attendanceSchemaReady = false;
+async function ensureAttendanceSchema(client: any) {
+    if (attendanceSchemaReady) return;
+    await client.query(`
+        CREATE TABLE IF NOT EXISTS attendance (
+            id UUID PRIMARY KEY,
+            staff_id UUID NOT NULL,
+            date DATE NOT NULL,
+            status VARCHAR(50) NOT NULL,
+            created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(staff_id, date)
+        )
+    `);
+    await client.query(`
+        ALTER TABLE attendance
+            ADD COLUMN IF NOT EXISTS in_time TIME,
+            ADD COLUMN IF NOT EXISTS out_time TIME,
+            ADD COLUMN IF NOT EXISTS note TEXT
+    `);
+    attendanceSchemaReady = true;
+}
+
 export async function GET(req: Request) {
+    let client: any;
     try {
         const session: any = await getServerSession(authOptions as any);
         if (!session?.user?.id) {
@@ -16,23 +39,8 @@ export async function GET(req: Request) {
         const date = searchParams.get('date');
         const month = searchParams.get('month'); // YYYY-MM
         
-        const client = await pool.connect();
-        
-        // Ensure table exists
-        await client.query(`
-            CREATE TABLE IF NOT EXISTS attendance (
-                id UUID PRIMARY KEY,
-                staff_id UUID NOT NULL,
-                date DATE NOT NULL,
-                status VARCHAR(50) NOT NULL,
-                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE(staff_id, date)
-            )
-        `);
-        // Add new columns if they don't exist
-        await client.query('ALTER TABLE attendance ADD COLUMN IF NOT EXISTS in_time TIME');
-        await client.query('ALTER TABLE attendance ADD COLUMN IF NOT EXISTS out_time TIME');
-        await client.query('ALTER TABLE attendance ADD COLUMN IF NOT EXISTS note TEXT');
+        client = await pool.connect();
+        await ensureAttendanceSchema(client);
 
         let query = `
             SELECT a.id, a.staff_id, TO_CHAR(a.date, 'YYYY-MM-DD') as date, a.status, a.in_time, a.out_time, a.note, a.created_at 
@@ -51,15 +59,17 @@ export async function GET(req: Request) {
         }
         
         const result = await client.query(query, params);
-        client.release();
         return NextResponse.json(result.rows);
     } catch (error) {
         console.error('Error fetching attendance:', error);
         return NextResponse.json({ error: 'Failed to fetch attendance' }, { status: 500 });
+    } finally {
+        if (client) client.release();
     }
 }
 
 export async function POST(req: Request) {
+    let client: any;
     try {
         const session: any = await getServerSession(authOptions as any);
         if (!session?.user?.id) {
@@ -75,30 +85,15 @@ export async function POST(req: Request) {
         }
 
         const attendanceId = uuidv4();
-        const client = await pool.connect();
+        client = await pool.connect();
         
         // Verify staff belongs to user
         const staffCheck = await client.query('SELECT id FROM staff WHERE id = $1 AND created_by = $2', [staff_id, userId]);
         if (staffCheck.rowCount === 0) {
-            client.release();
             return NextResponse.json({ error: 'Unauthorized to mark attendance for this staff' }, { status: 403 });
         }
 
-        // Ensure table exists
-        await client.query(`
-            CREATE TABLE IF NOT EXISTS attendance (
-                id UUID PRIMARY KEY,
-                staff_id UUID NOT NULL,
-                date DATE NOT NULL,
-                status VARCHAR(50) NOT NULL,
-                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE(staff_id, date)
-            )
-        `);
-        // Add new columns if they don't exist
-        await client.query('ALTER TABLE attendance ADD COLUMN IF NOT EXISTS in_time TIME');
-        await client.query('ALTER TABLE attendance ADD COLUMN IF NOT EXISTS out_time TIME');
-        await client.query('ALTER TABLE attendance ADD COLUMN IF NOT EXISTS note TEXT');
+        await ensureAttendanceSchema(client);
 
         // Upsert attendance (if already exists for that date, update status)
         await client.query(
@@ -113,10 +108,11 @@ export async function POST(req: Request) {
             [attendanceId, staff_id, date, status, in_time || null, out_time || null, note || null]
         );
         
-        client.release();
         return NextResponse.json({ success: true });
     } catch (error) {
         console.error('Error marking attendance:', error);
         return NextResponse.json({ error: 'Failed to mark attendance' }, { status: 500 });
+    } finally {
+        if (client) client.release();
     }
 }

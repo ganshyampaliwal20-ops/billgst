@@ -7,8 +7,7 @@ import { getTranslations } from "@/lib/translations";
 import Link from "next/link";
 import { toast } from "react-hot-toast";
 import { useRouter } from "next/navigation";
-// pdf-generator dynamically imported
-import { Html5Qrcode } from "html5-qrcode";
+// pdf-generator & html5-qrcode dynamically imported when used
 import { useDebounce } from "@/lib/useDebounce";
 
 import { optimizeImage } from "@/lib/utils";
@@ -357,35 +356,40 @@ export default function InventoryPage() {
 
     const startScanner = () => {
         setShowScanner(true);
-        setTimeout(() => {
-            let scanner: Html5Qrcode | null = null;
-            scanner = new Html5Qrcode("reader");
-            scanner.start(
-                { facingMode: "environment" },
-                { fps: 10, qrbox: { width: 250, height: 250 } },
-                (decodedText) => {
-                    if (scanner && scanner.isScanning) {
-                        scanner.stop().then(() => {
-                            scanner?.clear();
-                            setShowScanner(false);
-                            handleScannedCode(decodedText);
-                        }).catch(e => {
-                            setShowScanner(false);
-                            handleScannedCode(decodedText);
-                        });
+        setTimeout(async () => {
+            try {
+                const { Html5Qrcode } = await import("html5-qrcode");
+                const scanner = new Html5Qrcode("reader");
+                scanner.start(
+                    { facingMode: "environment" },
+                    { fps: 10, qrbox: { width: 250, height: 250 } },
+                    (decodedText) => {
+                        if (scanner && scanner.isScanning) {
+                            scanner.stop().then(() => {
+                                scanner?.clear();
+                                setShowScanner(false);
+                                handleScannedCode(decodedText);
+                            }).catch(() => {
+                                setShowScanner(false);
+                                handleScannedCode(decodedText);
+                            });
+                        }
+                    },
+                    () => { }
+                ).catch((error: any) => {
+                    const errStr = String(error);
+                    if (errStr.includes("NotAllowedError") || errStr.includes("Permission denied")) {
+                        toast.error("Camera access denied! Please allow Camera permission from Android Settings.");
+                    } else {
+                        toast.error("Camera could not start: " + errStr);
                     }
-                },
-                (errorMessage) => { }
-            ).catch(error => {
-                const errStr = String(error);
-                if (errStr.includes("NotAllowedError") || errStr.includes("Permission denied")) {
-                    toast.error("Camera access denied! Please allow Camera permission from Android Settings.");
-                } else {
-                    toast.error("Camera could not start: " + errStr);
-                }
+                    setShowScanner(false);
+                });
+            } catch {
+                toast.error("Scanner failed to load");
                 setShowScanner(false);
-            });
-        }, 300);
+            }
+        }, 250);
     };
 
     const handleScannedCode = (code: string) => {

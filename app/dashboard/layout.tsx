@@ -50,15 +50,29 @@ export default function DashboardLayout({
     const settings = useStore(state => state.settings);
     const setAiChatOpen = useStore(state => state.setAiChatOpen);
     const setSupportChatOpen = useStore(state => state.setSupportChatOpen);
-    const fetchStaff = useStore(state => state.fetchStaff);
-    const fetchAttendance = useStore(state => state.fetchAttendance);
 
     useEffect(() => {
         setIsMounted(true);
+        let prefetchTimer: ReturnType<typeof setTimeout> | undefined;
 
         // Only fetch profile if session is active
         if (typeof window !== 'undefined' && status === 'authenticated') {
             fetchBusinessProfile();
+
+            // Warm-prefetch primary dashboard sub-routes in background so clicks feel instant
+            const prefetchRoutes = [
+                '/dashboard/invoices/new',
+                '/dashboard/invoices',
+                '/dashboard/customers',
+                '/dashboard/inventory',
+                '/dashboard/reports',
+                '/dashboard/staff',
+                '/dashboard/expenses',
+                '/dashboard/settings',
+            ];
+            prefetchTimer = setTimeout(() => {
+                prefetchRoutes.forEach(route => router.prefetch(route));
+            }, 500);
 
             // Role-based route protection
             const userRole = normalizeRole(session?.user?.role);
@@ -95,7 +109,9 @@ export default function DashboardLayout({
         // Background polling disabled to improve app performance
         // Data is fetched on-demand when components mount
 
-        return () => { };
+        return () => {
+            if (prefetchTimer) clearTimeout(prefetchTimer);
+        };
     }, [status]); // Only re-run when authentication status changes
 
     // Removed unused 1-second interval state that caused aggressive layout re-renders.

@@ -7,6 +7,7 @@ import { downloadAndShareFile } from '../../../lib/utils';
 import RoleGuard from '@/app/components/RoleGuard';
 import { useSession } from 'next-auth/react';
 import { useStore } from '../../../lib/store';
+import { idb } from '../../../lib/idb';
 
 import { useDebounce } from '@/lib/useDebounce';
 import { getTranslations } from '@/lib/translations';
@@ -299,8 +300,6 @@ export default function BusinessExpensesPage() {
             setIsLoadingData(true);
 
             try {
-                const { idb } = await import('../../../lib/idb');
-
                 const mergedCustomers = new Map<string, any>();
 
                 const updateStateFromMap = () => {
@@ -577,7 +576,6 @@ export default function BusinessExpensesPage() {
             if (!storageKey) return;
 
             try {
-                const { idb } = await import('../../../lib/idb');
                 await idb.set(storageKey, customers);
 
                 if (session?.user?.id) {

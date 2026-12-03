@@ -1,7 +1,4 @@
 import React, { useState, useMemo, useEffect, useCallback } from "react";
-import * as XLSX from "xlsx";
-import jsPDF from "jspdf";
-import "jspdf-autotable";
 import { useStore } from "@/lib/store";
 import { translations } from "@/lib/translations";
 import { LOGO_B64 } from "@/lib/logo-b64";
@@ -1519,7 +1516,8 @@ export default function KharchaTrackerAdvanced({ initialData = {} as any, onChan
     window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`, "_blank");
   };
 
-  const exportExcel = useCallback(() => {
+  const exportExcel = useCallback(async () => {
+    const XLSX = await import("xlsx");
     const wb = XLSX.utils.book_new();
     const summary = XLSX.utils.aoa_to_sheet([
       [`${L.waTitle}`, monthLabel(thisMonth)],

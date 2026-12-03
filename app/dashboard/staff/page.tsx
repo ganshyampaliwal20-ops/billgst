@@ -1539,7 +1539,15 @@ export default function SmartAttendance() {
         } catch (err) { toast.error(L.pdfSaveFailed); }
     };
 
-    if (!isClient) return null;
+    if (!isClient) return (
+        <div className="w-full h-full p-4 md:p-6 animate-pulse flex flex-col gap-4">
+            <div className="h-20 bg-white rounded-2xl border border-slate-100"></div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="h-28 bg-white rounded-2xl border border-slate-100"></div>
+                <div className="h-28 bg-white rounded-2xl border border-slate-100"></div>
+            </div>
+        </div>
+    );
 
     return (
         <>
