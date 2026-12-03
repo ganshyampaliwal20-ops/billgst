@@ -41,16 +41,20 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: 'any' },
-      { url: '/icon.png', sizes: '192x192', type: 'image/png' },
-      { url: '/logo.png', sizes: '512x512', type: 'image/png' },
+      { url: '/favicon.ico?v=3', sizes: '48x48', type: 'image/x-icon' },
+      { url: '/icon-48.png?v=3', sizes: '48x48', type: 'image/png' },
+      { url: '/icon-96.png?v=3', sizes: '96x96', type: 'image/png' },
+      { url: '/icon.png?v=3', sizes: '192x192', type: 'image/png' },
+      { url: '/logo.png?v=3', sizes: '512x512', type: 'image/png' },
+
+
     ],
-    shortcut: '/logo.png',
+    shortcut: '/favicon.ico?v=3',
     apple: [
-      { url: '/apple-icon.png', sizes: '180x180', type: 'image/png' },
+      { url: '/apple-icon.png?v=3', sizes: '180x180', type: 'image/png' },
     ],
     other: [
-      { rel: 'apple-touch-icon', url: '/apple-icon.png' },
+      { rel: 'apple-touch-icon', url: '/apple-icon.png?v=3' },
     ],
   },
   manifest: '/manifest.json',
