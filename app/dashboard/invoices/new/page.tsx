@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo, useCallback, Suspense } from 'react';
+import dynamic from 'next/dynamic';
 import { createPortal } from 'react-dom';
 import { useStore } from '@/lib/store';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -10,7 +11,7 @@ import {
     FaRobot, FaCheck, FaTimes, FaCamera, FaUserPlus, FaFileInvoice,
     FaBox, FaTruck, FaReceipt, FaRoad, FaCogs, FaChevronLeft, FaEye, FaSearch, FaEllipsisV, FaQrcode
 } from "react-icons/fa";
-// html5-qrcode dynamically imported when scanner opens
+const BarcodeScannerModal = dynamic(() => import('@/app/components/BarcodeScannerModal'), { ssr: false });
 import Link from 'next/link';
 import { toast } from 'react-hot-toast';
 import { translations } from '@/lib/translations';
@@ -361,55 +362,7 @@ function NewInvoiceContent() {
     }, [isClient, isDuplicating, quotations, searchParams, aiDraftData]);
 
     // ================= SCANNER LOGIC =================
-
-    // For Camera Scanner (lazy-loaded only when opened)
-    useEffect(() => {
-        if (!showCameraScanner) return;
-        let scanner: any = null;
-        let cancelled = false;
-
-        import("html5-qrcode").then(({ Html5Qrcode }) => {
-            if (cancelled) return;
-            scanner = new Html5Qrcode("reader-invoice");
-            scanner.start(
-                { facingMode: "environment" },
-                { fps: 10, qrbox: { width: 250, height: 250 } },
-                (decodedText: string) => {
-                    if (scanner && scanner.isScanning) {
-                        scanner.stop().then(() => {
-                            scanner?.clear();
-                            setShowCameraScanner(false);
-                            processBarcode(decodedText);
-                        }).catch(() => {
-                            setShowCameraScanner(false);
-                            processBarcode(decodedText);
-                        });
-                    }
-                },
-                () => { }
-            ).catch((error: any) => {
-                const errStr = String(error);
-                if (errStr.includes("NotAllowedError") || errStr.includes("Permission denied")) {
-                    toast.error("Camera access denied! Please allow Camera permission from Android Settings.");
-                } else {
-                    toast.error("Camera error: " + errStr);
-                }
-                setShowCameraScanner(false);
-            });
-        }).catch(() => {
-            toast.error("Scanner failed to load");
-            setShowCameraScanner(false);
-        });
-
-        return () => {
-            cancelled = true;
-            if (scanner && scanner.isScanning) {
-                scanner.stop().then(() => {
-                    scanner?.clear();
-                }).catch((e: any) => console.error(e));
-            }
-        };
-    }, [showCameraScanner]);
+    // Camera scanner handled lazily via BarcodeScannerModal when showCameraScanner is true
 
     // For USB / Keyboard Scanner
     const handleScannerInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -2942,33 +2895,13 @@ function NewInvoiceContent() {
             )}
             {/* Scanner Modal */}
             {showCameraScanner && (
-                <div className="qap-backdrop" onClick={() => setShowCameraScanner(false)} style={{ zIndex: 9999 }}>
-                    <div className="qap-sheet" style={{ paddingBottom: '20px', margin: 'auto', marginBottom: '0', borderRadius: '28px 28px 0 0' }} onClick={e => e.stopPropagation()}>
-                        <div className="qap-header" style={{ padding: '20px' }}>
-                            <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                                <div>
-                                    <h3 className="qap-title">📷 Mobile Scanner</h3>
-                                    <p className="qap-sub">Scan Barcode or QR Code</p>
-                                </div>
-                                <button className="qap-close" onClick={() => setShowCameraScanner(false)}>
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
-                                </button>
-                            </div>
-                        </div>
-                        <div className="qap-body" style={{ padding: '20px' }}>
-                            <div id="reader-invoice" style={{ width: '100%', borderRadius: '12px', overflow: 'hidden' }}></div>
-                            <p style={{ textAlign: 'center', fontSize: '12px', color: '#8892b0', marginTop: '16px', fontWeight: 'bold' }}>
-                                Position the barcode inside the box to scan
-                            </p>
-                            <button
-                                onClick={() => setShowCameraScanner(false)}
-                                style={{ width: '100%', marginTop: '20px', background: '#f0f2f8', color: '#7b7fa0', padding: '14px', borderRadius: '14px', fontWeight: '800', border: '1.5px solid #e0e3f0', cursor: 'pointer' }}
-                            >
-                                Cancel / Close
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <BarcodeScannerModal
+                    elementId="reader-invoice"
+                    title="📷 Mobile Scanner"
+                    subtitle="Scan Barcode or QR Code"
+                    onScan={processBarcode}
+                    onClose={() => setShowCameraScanner(false)}
+                />
             )}
         </div>
     );

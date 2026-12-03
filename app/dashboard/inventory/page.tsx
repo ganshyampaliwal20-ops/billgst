@@ -2,12 +2,14 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useStore } from "@/lib/store";
 import { getTranslations } from "@/lib/translations";
 import Link from "next/link";
 import { toast } from "react-hot-toast";
 import { useRouter } from "next/navigation";
-// pdf-generator & html5-qrcode dynamically imported when used
+// pdf-generator dynamically imported when used
+const BarcodeScannerModal = dynamic(() => import("@/app/components/BarcodeScannerModal"), { ssr: false });
 import { useDebounce } from "@/lib/useDebounce";
 
 import { optimizeImage } from "@/lib/utils";
@@ -356,40 +358,6 @@ export default function InventoryPage() {
 
     const startScanner = () => {
         setShowScanner(true);
-        setTimeout(async () => {
-            try {
-                const { Html5Qrcode } = await import("html5-qrcode");
-                const scanner = new Html5Qrcode("reader");
-                scanner.start(
-                    { facingMode: "environment" },
-                    { fps: 10, qrbox: { width: 250, height: 250 } },
-                    (decodedText) => {
-                        if (scanner && scanner.isScanning) {
-                            scanner.stop().then(() => {
-                                scanner?.clear();
-                                setShowScanner(false);
-                                handleScannedCode(decodedText);
-                            }).catch(() => {
-                                setShowScanner(false);
-                                handleScannedCode(decodedText);
-                            });
-                        }
-                    },
-                    () => { }
-                ).catch((error: any) => {
-                    const errStr = String(error);
-                    if (errStr.includes("NotAllowedError") || errStr.includes("Permission denied")) {
-                        toast.error("Camera access denied! Please allow Camera permission from Android Settings.");
-                    } else {
-                        toast.error("Camera could not start: " + errStr);
-                    }
-                    setShowScanner(false);
-                });
-            } catch {
-                toast.error("Scanner failed to load");
-                setShowScanner(false);
-            }
-        }, 250);
     };
 
     const handleScannedCode = (code: string) => {
@@ -1318,26 +1286,13 @@ export default function InventoryPage() {
 
             {/* Scanner Modal */}
             {showScanner && (
-                <div className="modal-overlay" onClick={() => setShowScanner(false)}>
-                    <div className="modal" style={{ maxWidth: '400px' }} onClick={e => e.stopPropagation()}>
-                        <div className="modal-header">
-                            <h3>📷 Scan Barcode / QR</h3>
-                            <button className="modal-close" onClick={() => setShowScanner(false)}>✕</button>
-                        </div>
-                        <div className="modal-body">
-                            <div id="reader" style={{ width: '100%', borderRadius: '12px', overflow: 'hidden' }}></div>
-                            <p style={{ textAlign: 'center', fontSize: '11px', color: 'var(--ink3)', marginTop: '12px' }}>
-                                Position the barcode inside the box to scan
-                            </p>
-                            <button 
-                                onClick={() => setShowScanner(false)} 
-                                style={{ width: '100%', marginTop: '16px', background: 'var(--bg)', color: 'var(--ink2)', padding: '12px', borderRadius: '12px', fontWeight: '800', border: '1.5px solid var(--border)', cursor: 'pointer' }}
-                            >
-                                Cancel / Close
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <BarcodeScannerModal
+                    elementId="reader"
+                    title="📷 Scan Barcode / QR"
+                    subtitle="Scan Product Barcode"
+                    onScan={handleScannedCode}
+                    onClose={() => setShowScanner(false)}
+                />
             )}
         </div>
     );
