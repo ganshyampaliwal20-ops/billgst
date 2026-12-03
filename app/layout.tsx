@@ -21,9 +21,9 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://billgst.in"),
-  title: "BillGST: #1 Free GST Billing App, Invoice Maker & Expense Manager",
-  description: "India's Best 100% Free Billing Software. Create GST/Non-GST invoices in seconds, manage inventory, track expenses, make online dukaan, and handle staff attendance. 100% Free Lifetime.",
-  keywords: "free billing software, best gst billing app, invoice maker app, inventory management free, expense manager, vyapar app alternative, mybillbook alternative, free invoice generator, online dukaan, staff attendance app, khata book, ledger app, free accounting software india",
+  title: "BillGST: Free GST Billing Software & AI Voice Billing App (2026)",
+  description: "100% Free GST Billing Software & Vyapar Alternative. Create GST bills by Voice (Bol Kar Bill Banayein), send WhatsApp PDFs, manage stock, khata & GSTR-1/3B free!",
+  keywords: "free gst billing software, gst billing software free, gst billing, vyapar app voice billing feature, voice billing software, vyapar app alternative free, vyapar app voice command billing, gobillgst, invoice maker app, free accounting software india, online dukaan, staff attendance app",
   verification: {
     google: "vPtda0GcH0gspOZA2hOGpfGpCVkT1e21W1AqfpHxCpw",
   },
@@ -55,8 +55,8 @@ export const metadata: Metadata = {
   },
   manifest: '/manifest.json',
   openGraph: {
-    title: "BillGST - #1 Free Business, Billing & Expense Manager App",
-    description: "Create instant invoices, track daily expenses, manage shop stock & staff attendance entirely for free! Download or use on web today.",
+    title: "BillGST: Free GST Billing Software & AI Voice Billing App (2026)",
+    description: "100% Free GST Billing Software & Vyapar Alternative. Create GST bills by Voice, send WhatsApp PDFs, track stock, expenses & GSTR returns free!",
     type: "website",
     siteName: 'BillGST',
     url: 'https://billgst.in',

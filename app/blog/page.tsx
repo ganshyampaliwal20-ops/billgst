@@ -4,34 +4,34 @@ import { blogPosts } from '@/lib/blog-data';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    title: 'BillGST Blog - Free GST Billing Software Tips & Updates',
-    description: 'Learn GST billing, inventory management, and business growth tips. Latest GST 2.0 updates, e-invoice guides, and free billing software tutorials for Indian businesses.',
+    title: 'BillGST Blog - Free GST Billing Software, Voice Billing & Business Guides',
+    description: 'Free GST billing software guides, AI Voice Billing tutorials, Vyapar alternatives, GSTR-1/3B filing tips & small business growth hacks for Indian shopkeepers.',
     keywords: [
-        'GST billing software blog',
-        'free billing software India',
+        'free gst billing software',
+        'gst billing software free',
+        'vyapar app voice billing feature',
+        'voice billing software',
+        'vyapar app alternative free',
         'GST 2.0 updates',
         'e-invoice tutorial',
-        'inventory management tips',
-        'small business accounting',
         'GSTR filing guide',
-        'business growth tips India',
     ],
     openGraph: {
-        title: 'BillGST Blog - GST Billing & Business Tips',
-        description: 'Latest GST updates, billing tips, and business growth guides for Indian entrepreneurs.',
-        url: 'https://www.billgst.in/blog',
+        title: 'BillGST Blog - Free GST Billing & AI Voice Billing Guides',
+        description: 'Latest GST updates, AI voice billing guides, and business growth tips for Indian entrepreneurs.',
+        url: 'https://billgst.in/blog',
         siteName: 'BillGST',
         locale: 'en_IN',
         type: 'website',
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'BillGST Blog - GST Billing Tips',
+        title: 'BillGST Blog - Free GST Billing & Voice Billing Tips',
         description: 'Latest GST updates and billing tips for Indian businesses',
         creator: '@billgst',
     },
     alternates: {
-        canonical: 'https://www.billgst.in/blog',
+        canonical: 'https://billgst.in/blog',
     },
     robots: {
         index: true,
