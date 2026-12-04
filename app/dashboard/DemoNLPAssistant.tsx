@@ -1,26 +1,39 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
+import { getAiStrings, getSpeechRecognitionLang, getSpeechSynthesisLang } from '@/lib/ai-i18n';
 
 export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
     const [input, setInput] = useState('');
     const [isListening, setIsListening] = useState(false);
+    const settings = useStore((state: any) => state.settings) || {};
+    const selectedLang = settings?.language || 'en';
+    const aiUi = getAiStrings(selectedLang);
+
     const [messages, setMessages] = useState<{ role: 'user' | 'ai', text: string }[]>([
-        { role: 'ai', text: 'Namaste 👋 Main aapka BillGST assistant hoon. Bill banana ho ya hisaab dekhna — seedha bol dijiye ya type kar dijiye.' }
+        { role: 'ai', text: aiUi.greeting }
     ]);
     const [isProcessing, setIsProcessing] = useState(false);
     const recognitionRef = useRef<any>(null);
     const router = useRouter();
     const setAiDraftData = useStore((state: any) => state.setAiDraftData);
     const setAiCopilotAction = useStore((state: any) => state.setAiCopilotAction);
-    const settings = useStore((state: any) => state.settings) || {};
     const customers = useStore((state: any) => state.customers) || [];
     const productsData = useStore((state: any) => state.products) || [];
     const staffData = useStore((state: any) => state.staff) || [];
-    const isEn = settings.language === 'en';
+    const isEn = selectedLang === 'en';
+
+    useEffect(() => {
+        setMessages((prev) => {
+            if (prev.length === 1 && prev[0].role === 'ai' && prev[0].text !== aiUi.greeting) {
+                return [{ role: 'ai', text: aiUi.greeting }];
+            }
+            return prev;
+        });
+    }, [aiUi.greeting]);
     
     const exampleStaff = staffData.length > 0 ? staffData[0].name.split(' ')[0] : "Ramesh";
     const exampleItem = productsData.length > 0 ? productsData[0].name : "5 kg aata";    if (!isOpen) return null;
@@ -31,11 +44,11 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
             recognitionRef.current = new SpeechRecognitionClass();
             recognitionRef.current.continuous = false;
             recognitionRef.current.interimResults = false;
-            recognitionRef.current.lang = 'en-IN';
+            recognitionRef.current.lang = getSpeechRecognitionLang(selectedLang, true);
 
             recognitionRef.current.onstart = () => {
                 setIsListening(true);
-                toast.success('Sun raha hu, boliye...');
+                toast.success(aiUi.listeningToast);
             };
 
             recognitionRef.current.onresult = (event: any) => {
@@ -55,12 +68,12 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
             recognitionRef.current.onerror = (event: any) => {
                 console.error('Speech recognition error', event.error);
                 setIsListening(false);
-                toast.error('Voice samajh nahi aayi, kripya type karein.');
+                toast.error(aiUi.voiceNotUnderstood);
             };
 
             recognitionRef.current.start();
         } else {
-            toast.error('Aapka browser voice support nahi karta, kripya type karein.');
+            toast.error(aiUi.voiceUnsupported);
         }
     };
 
@@ -128,7 +141,7 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ 
                         message: textToSend, 
-                        language: settings.language || 'hi',
+                        language: selectedLang,
                         customerNames,
                         productNames,
                         staffNames,
@@ -145,8 +158,7 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                 try {
                     window.speechSynthesis.cancel();
                     const utterance = new SpeechSynthesisUtterance(replyText);
-                    const langMap: any = { 'hi': 'hi-IN', 'en': 'en-IN', 'gu': 'gu-IN', 'mr': 'mr-IN', 'ta': 'ta-IN', 'te': 'te-IN' };
-                    utterance.lang = langMap[settings?.language] || 'hi-IN';
+                    utterance.lang = getSpeechSynthesisLang(selectedLang);
                     window.speechSynthesis.speak(utterance);
                 } catch(e) {}
             }
@@ -164,10 +176,10 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                         const customer = customers.find((c: any) => c.name.toLowerCase() === partyName.toLowerCase());
                         if (customer) {
                             const bal = customer.balance || 0;
-                            const type = customer.balanceType === 'RECEIVABLE' ? 'lena hai' : 'dena hai';
-                            replyText = isEn ? `${customer.name}'s balance is ${bal} rupees.` : `${customer.name} ka balance ${bal} rupaye hai (${type}).`;
+                            const isReceivable = customer.balanceType === 'RECEIVABLE';
+                            replyText = aiUi.copilot.balanceResult(customer.name, bal, isReceivable);
                         } else {
-                            replyText = isEn ? `Customer ${partyName} not found.` : `Maaf kijiye, ${partyName} naam ka koi customer nahi mila.`;
+                            replyText = aiUi.copilot.balanceNotFound(partyName);
                         }
                     }
                 }
@@ -179,12 +191,12 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                 if (data.action === 'CREATE_INVOICE') {
                     setAiCopilotAction({
                         type: 'INVOICE',
-                        title: 'Invoice Generator',
-                        subtitle: `${data.payload?.customerName ? `"${data.payload.customerName}" ka ` : ''}bill auto-fill ho raha hai...`,
+                        title: aiUi.copilot.invoiceTitle,
+                        subtitle: aiUi.copilot.invoiceSub(data.payload?.customerName),
                         steps: [
-                            { id: 1, label: `Customer "${data.payload?.customerName || 'Customer'}" select kiya ja raha hai`, status: 'active' },
-                            { id: 2, label: 'Items & Prices fill ho rahe hain', status: 'pending' },
-                            { id: 3, label: 'Tax & Total amount calculate ho raha hai', status: 'pending' },
+                            { id: 1, label: aiUi.copilot.invoiceStep1(data.payload?.customerName), status: 'active' },
+                            { id: 2, label: aiUi.copilot.invoiceStep2, status: 'pending' },
+                            { id: 3, label: aiUi.copilot.invoiceStep3, status: 'pending' },
                         ],
                         currentStep: 0,
                         progress: 20,
@@ -197,12 +209,12 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                 } else if (data.action === 'MARK_ATTENDANCE') {
                     setAiCopilotAction({
                         type: 'ATTENDANCE',
-                        title: 'Staff Attendance',
-                        subtitle: `${data.payload?.staffName || 'Staff'} ki attendance mark ho rahi hai...`,
+                        title: aiUi.copilot.attendanceTitle,
+                        subtitle: aiUi.copilot.attendanceSub(data.payload?.staffName),
                         steps: [
-                            { id: 1, label: `Staff "${data.payload?.staffName || 'Staff'}" search ho raha hai`, status: 'active' },
-                            { id: 2, label: `Attendance status (${data.payload?.status || 'PRESENT'}) mark ho raha hai`, status: 'pending' },
-                            { id: 3, label: 'Record verify & save ho gaya', status: 'pending' },
+                            { id: 1, label: aiUi.copilot.attendanceStep1(data.payload?.staffName), status: 'active' },
+                            { id: 2, label: aiUi.copilot.attendanceStep2(data.payload?.status), status: 'pending' },
+                            { id: 3, label: aiUi.copilot.attendanceStep3, status: 'pending' },
                         ],
                         currentStep: 0,
                         progress: 25,
@@ -215,12 +227,12 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                 } else if (data.action === 'ADD_EXPENSE') {
                     setAiCopilotAction({
                         type: 'EXPENSE',
-                        title: 'Expense & Hisaab',
-                        subtitle: `₹${data.payload?.amount || ''} kharcha (${data.payload?.description || 'Expense'}) add ho raha hai...`,
+                        title: aiUi.copilot.expenseTitle,
+                        subtitle: aiUi.copilot.expenseSub(data.payload?.amount, data.payload?.description),
                         steps: [
-                            { id: 1, label: 'Khata search & verify ho raha hai', status: 'active' },
-                            { id: 2, label: `Amount ₹${data.payload?.amount || ''} entry ho rahi hai`, status: 'pending' },
-                            { id: 3, label: 'Transaction balance update ho gaya', status: 'pending' },
+                            { id: 1, label: aiUi.copilot.expenseStep1, status: 'active' },
+                            { id: 2, label: aiUi.copilot.expenseStep2(data.payload?.amount), status: 'pending' },
+                            { id: 3, label: aiUi.copilot.expenseStep3, status: 'pending' },
                         ],
                         currentStep: 0,
                         progress: 25,
@@ -233,11 +245,11 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                 } else if (data.action === 'ADD_INVENTORY') {
                     setAiCopilotAction({
                         type: 'INVENTORY',
-                        title: 'Inventory Item',
-                        subtitle: `Product (${data.payload?.itemName || ''}) inventory me fill ho raha hai...`,
+                        title: aiUi.copilot.inventoryTitle,
+                        subtitle: aiUi.copilot.inventorySub(data.payload?.itemName),
                         steps: [
-                            { id: 1, label: 'Add Product modal open ho raha hai', status: 'active' },
-                            { id: 2, label: `Item "${data.payload?.itemName || ''}" stock & unit fill ho raha hai`, status: 'pending' },
+                            { id: 1, label: aiUi.copilot.inventoryStep1, status: 'active' },
+                            { id: 2, label: aiUi.copilot.inventoryStep2(data.payload?.itemName), status: 'pending' },
                         ],
                         currentStep: 0,
                         progress: 30,
@@ -250,11 +262,11 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                 } else if (data.action === 'ADD_CUSTOMER') {
                     setAiCopilotAction({
                         type: 'CUSTOMER',
-                        title: 'Customer Add',
-                        subtitle: `Naya customer (${data.payload?.name || ''}) add ho raha hai...`,
+                        title: aiUi.copilot.customerTitle,
+                        subtitle: aiUi.copilot.customerSub(data.payload?.name),
                         steps: [
-                            { id: 1, label: 'Customer form open ho raha hai', status: 'active' },
-                            { id: 2, label: `Name (${data.payload?.name || ''}) aur Phone enter ho raha hai`, status: 'pending' },
+                            { id: 1, label: aiUi.copilot.customerStep1, status: 'active' },
+                            { id: 2, label: aiUi.copilot.customerStep2(data.payload?.name), status: 'pending' },
                         ],
                         currentStep: 0,
                         progress: 30,
@@ -267,11 +279,11 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                 } else if (data.action === 'ADD_SUPPLIER') {
                     setAiCopilotAction({
                         type: 'SUPPLIER',
-                        title: 'Supplier Add',
-                        subtitle: `Naya Supplier (${data.payload?.name || ''}) add ho raha hai...`,
+                        title: aiUi.copilot.supplierTitle,
+                        subtitle: aiUi.copilot.supplierSub(data.payload?.name),
                         steps: [
-                            { id: 1, label: 'Supplier form open ho raha hai', status: 'active' },
-                            { id: 2, label: `Supplier details fill ho rahi hai`, status: 'pending' },
+                            { id: 1, label: aiUi.copilot.supplierStep1, status: 'active' },
+                            { id: 2, label: aiUi.copilot.supplierStep2, status: 'pending' },
                         ],
                         currentStep: 0,
                         progress: 30,
@@ -284,11 +296,11 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                 } else if (data.action === 'RECORD_PAYMENT') {
                     setAiCopilotAction({
                         type: 'PAYMENT',
-                        title: 'Payment Record',
-                        subtitle: `${data.payload?.partyName || 'Customer'} ki payment process ho rahi hai...`,
+                        title: aiUi.copilot.paymentTitle,
+                        subtitle: aiUi.copilot.paymentSub(data.payload?.partyName),
                         steps: [
-                            { id: 1, label: 'Customer profile load ho raha hai', status: 'active' },
-                            { id: 2, label: `Payment amount ₹${data.payload?.amount || ''} fill ho raha hai`, status: 'pending' },
+                            { id: 1, label: aiUi.copilot.paymentStep1, status: 'active' },
+                            { id: 2, label: aiUi.copilot.paymentStep2(data.payload?.amount), status: 'pending' },
                         ],
                         currentStep: 0,
                         progress: 30,
@@ -301,10 +313,10 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                 } else if (data.action === 'CREATE_PURCHASE') {
                     setAiCopilotAction({
                         type: 'PURCHASE',
-                        title: 'Purchase Bill',
-                        subtitle: 'Purchase bill form auto-fill ho raha hai...',
+                        title: aiUi.copilot.purchaseTitle,
+                        subtitle: aiUi.copilot.purchaseSub,
                         steps: [
-                            { id: 1, label: 'Supplier & Items fill ho rahe hain', status: 'active' }
+                            { id: 1, label: aiUi.copilot.purchaseStep1, status: 'active' }
                         ],
                         currentStep: 0,
                         progress: 30,
@@ -319,10 +331,10 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                     if (path) {
                         setAiCopilotAction({
                             type: 'NAVIGATE',
-                            title: 'Page Navigation',
-                            subtitle: `${path} open kiya ja raha hai...`,
+                            title: aiUi.copilot.navTitle,
+                            subtitle: aiUi.copilot.navSub(path),
                             steps: [
-                                { id: 1, label: `Navigating to ${path}`, status: 'done' }
+                                { id: 1, label: aiUi.copilot.navStep1(path), status: 'done' }
                             ],
                             currentStep: 1,
                             progress: 100,
@@ -707,17 +719,17 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                 </div>
 
                 <div className="quick-replies">
-                    <div className="chip" onClick={() => handleSend(`${exampleItem} ka bill banao`)}>
+                    <div className="chip" onClick={() => handleSend(aiUi.chipInvoice(exampleItem))}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>
-                        {exampleItem} ka bill banao
+                        {aiUi.chipInvoice(exampleItem)}
                     </div>
-                    <div className="chip" onClick={() => handleSend(`${exampleStaff} ki attendance laga`)}>
+                    <div className="chip" onClick={() => handleSend(aiUi.chipAttendance(exampleStaff))}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
-                        {exampleStaff} ki attendance laga
+                        {aiUi.chipAttendance(exampleStaff)}
                     </div>
-                    <div className="chip" onClick={() => handleSend("Aaj ka kharcha 500 add karo")}>
+                    <div className="chip" onClick={() => handleSend(aiUi.chipExpense)}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3v18h18"/><path d="M18.7 8 13 13.7l-4-4L3 15.7"/></svg>
-                        Kharcha 500 add karo
+                        {aiUi.chipExpense}
                     </div>
                 </div>
 
@@ -734,7 +746,7 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                         <input 
                             className="text-field" 
                             type="text" 
-                            placeholder={isListening ? "🎙️ Sun raha hoon... Boliye" : "Type karein…"}
+                            placeholder={isListening ? `🎙️ ${aiUi.listeningPlaceholder}` : aiUi.inputPlaceholder}
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
@@ -748,7 +760,7 @@ export default function DemoNLPAssistant({ isOpen, onClose }: { isOpen: boolean;
                             <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
                         </button>
                     </div>
-                    <div className="lang-note">हिंदी • English • Hinglish — jaisa aapko aasan lage</div>
+                    <div className="lang-note">{aiUi.langNote}</div>
                 </div>
             </div>
         </>

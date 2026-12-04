@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
+import { getAiStrings, getSpeechRecognitionLang } from '@/lib/ai-i18n';
 import { FaRobot, FaPaperPlane, FaTimes, FaMinus, FaLightbulb, FaMicrophone } from 'react-icons/fa';
 import { toast } from 'react-hot-toast';
 
@@ -10,14 +11,30 @@ export default function AIChat() {
     const router = useRouter();
     const isOpen = useStore((state) => state.aiChatOpen);
     const setIsOpen = useStore((state) => state.setAiChatOpen);
+    const settings = useStore((state: any) => state.settings) || { language: 'en' };
+    const customers = useStore((state: any) => state.customers) || [];
+    const products = useStore((state: any) => state.products) || [];
+    const staff = useStore((state: any) => state.staff) || [];
+    const selectedLang = settings?.language || 'en';
+    const aiUi = getAiStrings(selectedLang);
+
     const [isHidden, setIsHidden] = useState(false);
     const [isMinimized, setIsMinimized] = useState(false);
     const [messages, setMessages] = useState([
-        { role: 'ai', text: 'Namaste! Main BillGST AI Assistant hoon. Business growth ya GST ke baare mein kuch poochna chahte hain?' }
+        { role: 'ai', text: aiUi.chatGreeting }
     ]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        setMessages((prev) => {
+            if (prev.length === 1 && prev[0].role === 'ai' && prev[0].text !== aiUi.chatGreeting) {
+                return [{ role: 'ai', text: aiUi.chatGreeting }];
+            }
+            return prev;
+        });
+    }, [aiUi.chatGreeting]);
 
     useEffect(() => {
         if (scrollRef.current) {
@@ -37,19 +54,26 @@ export default function AIChat() {
             const res = await fetch('/api/ai/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: userMsg })
+                body: JSON.stringify({
+                    message: userMsg,
+                    language: selectedLang,
+                    customerNames: customers.map((c: any) => c.name),
+                    productNames: products.map((p: any) => p.name),
+                    staffNames: staff.map((s: any) => s.name),
+                })
             });
             const data = await res.json();
-            setMessages(prev => [...prev, { role: 'ai', text: data.reply || 'Main abhi dhyan nahi de paa raha hoon, kripya thodi der baad koshish karein.' }]);
+            setMessages(prev => [...prev, { role: 'ai', text: data.reply || aiUi.chatFallback }]);
             
-            if (data.action === 'NAVIGATE' && data.path) {
+            if (data.action === 'NAVIGATE' && (data.payload?.path || data.path)) {
+                const targetPath = data.payload?.path || data.path;
                 setTimeout(() => {
                     setIsOpen(false);
-                    router.push(data.path);
+                    router.push(targetPath);
                 }, 1500);
             }
         } catch (e) {
-            setMessages(prev => [...prev, { role: 'ai', text: 'Network error. Please try again.' }]);
+            setMessages(prev => [...prev, { role: 'ai', text: aiUi.chatNetworkError }]);
         } finally {
             setIsLoading(false);
         }
@@ -120,7 +144,7 @@ export default function AIChat() {
 
                                     {messages.length < 3 && (
                                         <div className="flex flex-wrap gap-2 pt-2" style={{ paddingLeft: '8px' }}>
-                                            {['GST kya hai?', 'Invoice kaise banayein?', 'Stock Manage kaise karein?'].map((s, i) => (
+                                            {aiUi.suggestions.map((s, i) => (
                                                 <button
                                                     key={i}
                                                     onClick={() => { setInput(s); }}
@@ -142,11 +166,12 @@ export default function AIChat() {
                                             value={input}
                                             onChange={(e) => setInput(e.target.value)}
                                             onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-                                            placeholder="Kuch bhi poochein..."
+                                            placeholder={aiUi.askAnythingPlaceholder}
                                             className="flex-1 bg-transparent border-none outline-none px-4 py-3 text-sm text-slate-700 font-medium"
                                         />
                                         <button
                                             onClick={async () => {
+                                                const speechLang = getSpeechRecognitionLang(selectedLang, true);
                                                 try {
                                                     const { isNativeApp, getNativePlugin } = await import('@/lib/utils');
                                                     if (isNativeApp()) {
@@ -156,15 +181,15 @@ export default function AIChat() {
                                                             if (hasPerm.speechRecognition !== 'granted') {
                                                                 const request = await SpeechRecognition.requestPermissions();
                                                                 if (request.speechRecognition !== 'granted') {
-                                                                    toast.error('Microphone permission denied! Browser ya Settings se permission allow karein.');
+                                                                    toast.error(aiUi.micDenied);
                                                                     return;
                                                                 }
                                                             }
-                                                            toast.success('Main sun raha hoon... boliye!', { icon: '🎙️', style: { borderRadius: '15px' } });
+                                                            toast.success(aiUi.listeningToast, { icon: '🎙️', style: { borderRadius: '15px' } });
                                                             const result = await SpeechRecognition.start({
-                                                                language: 'hi-IN',
+                                                                language: speechLang,
                                                                 maxResults: 1,
-                                                                prompt: 'Speak now...',
+                                                                prompt: aiUi.speakPrompt,
                                                                 partialResults: false,
                                                             });
                                                             if (result.matches && result.matches.length > 0) {
@@ -177,29 +202,29 @@ export default function AIChat() {
 
                                                 const SpeechRecognitionClass = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
                                                 if(!SpeechRecognitionClass) {
-                                                    toast.error('Voice typing not supported. Chrome browser use karein ya settings se Mic allow karein.');
+                                                    toast.error(aiUi.voiceUnsupported);
                                                     return;
                                                 }
                                                 try {
                                                     const recognition = new SpeechRecognitionClass();
-                                                    recognition.lang = 'hi-IN';
+                                                    recognition.lang = speechLang;
                                                     recognition.onstart = () => {
-                                                        toast.success('Main sun raha hoon... boliye!', { icon: '🎙️', style: { borderRadius: '15px' } });
+                                                        toast.success(aiUi.listeningToast, { icon: '🎙️', style: { borderRadius: '15px' } });
                                                     };
                                                     recognition.onresult = (event: any) => {
                                                         const transcript = event.results[0][0].transcript;
                                                         setInput(transcript);
                                                     };
                                                     recognition.onerror = (e: any) => {
-                                                        if(e.error === 'not-allowed') toast.error('Mic ki permission allow kare browser se.');
+                                                        if(e.error === 'not-allowed') toast.error(aiUi.micDenied);
                                                     };
                                                     recognition.start();
                                                 } catch(e) {
-                                                    toast.error('Could not start mic. Check permissions.');
+                                                    toast.error(aiUi.voiceStartFailed);
                                                 }
                                             }}
                                             className="p-3 text-slate-400 hover:text-indigo-600 transition-colors"
-                                            title="Boliye (Voice)"
+                                            title={aiUi.speakPrompt}
                                         >
                                             <FaMicrophone size={18} />
                                         </button>

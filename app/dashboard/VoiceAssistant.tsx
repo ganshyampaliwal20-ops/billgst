@@ -48,8 +48,8 @@ export default function VoiceAssistant({ isOpen, onClose }: VoiceAssistantProps)
                 recognitionRef.current = new SpeechRecognitionClass();
                 recognitionRef.current.continuous = false;
                 recognitionRef.current.interimResults = true;
-                const langMap: any = { 'hi': 'hi-IN', 'en': 'en-IN', 'gu': 'gu-IN', 'mr': 'mr-IN', 'ta': 'ta-IN', 'te': 'te-IN' };
-                recognitionRef.current.lang = langMap[settings.language] || 'hi-IN';
+                const langMap: any = { 'hi': 'hi-IN', 'en': 'en-IN', 'gu': 'gu-IN', 'mr': 'mr-IN', 'ta': 'ta-IN', 'te': 'te-IN', 'bn': 'bn-IN', 'kn': 'kn-IN', 'ml': 'ml-IN', 'pa': 'pa-IN', 'or': 'or-IN' };
+                recognitionRef.current.lang = langMap[settings.language || 'en'] || 'en-IN';
 
                 recognitionRef.current.onstart = () => {
                     isEngineActive.current = true;
@@ -231,7 +231,7 @@ export default function VoiceAssistant({ isOpen, onClose }: VoiceAssistantProps)
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ 
                     message: text, 
-                    language: settings.language || 'hi',
+                    language: settings.language || 'en',
                     customerNames,
                     productNames,
                     businessContext

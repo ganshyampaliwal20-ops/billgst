@@ -21,6 +21,7 @@ import { calculateInvoiceTotal } from '@/lib/gst-calculator';
 import { DOC_TYPES, DOC_LABELS } from '@/lib/constants';
 // tesseract.js & pdf-generator imported dynamically when used
 import { getVisitingCardText } from '@/lib/whatsapp-utils';
+import { getAiStrings, getSpeechRecognitionLang, getSpeechSynthesisLang } from '@/lib/ai-i18n';
 
 // Proper UUID v4 generator
 function generateId() {
@@ -45,6 +46,8 @@ function NewInvoiceContent() {
     const addInvoice = useStore((state: any) => state.addInvoice);
     const addCustomer = useStore((state: any) => state.addCustomer);
     const settings = useStore((state: any) => state.settings) || { language: 'en' };
+    const selectedLang = settings?.language || 'en';
+    const aiUi = getAiStrings(selectedLang);
     const quotations = useStore((state: any) => state.quotations) || [];
     const fetchQuotations = useStore((state: any) => state.fetchQuotations);
     const fetchProducts = useStore((state: any) => state.fetchProducts);
@@ -351,11 +354,11 @@ function NewInvoiceContent() {
                 }]);
             }
             setAiHighlight('items');
-            updateAiCopilotStep(1, 'done', 'Items & Price auto-fill ho gaye!');
+            updateAiCopilotStep(1, 'done', aiUi.copilot.invoiceStep2);
 
             setAiHighlight('totals');
-            updateAiCopilotStep(2, 'done', 'Calculations & GST ready!');
-            completeAiCopilotAction('✅ Bill taiyar hai! Aap verify karke save kar sakte hain.');
+            updateAiCopilotStep(2, 'done', aiUi.copilot.invoiceStep3);
+            completeAiCopilotAction(`✅ ${aiUi.billReady}`);
             setAiDraftData(null);
             setTimeout(() => setAiHighlight(null), 2000);
         }
@@ -557,13 +560,13 @@ function NewInvoiceContent() {
                     }
 
                     setIsListening(true);
-                    toast.loading('🎙️ Listening... Bolye', { id: 'voice-toast' });
+                    toast.loading(`🎙️ ${aiUi.listeningToast}`, { id: 'voice-toast' });
 
                     try {
                         const result = await SpeechRecognition.start({
-                            language: 'en-IN',
+                            language: getSpeechRecognitionLang(selectedLang, true),
                             maxResults: 5,
-                            prompt: 'Bolye...',
+                            prompt: aiUi.speakPrompt,
                             partialResults: false,
                             popup: false,
                         });
@@ -574,12 +577,12 @@ function NewInvoiceContent() {
                             const transcripts = result.matches.map((m: string) => m.toLowerCase().trim());
                             processVoiceTranscripts(transcripts);
                         } else {
-                            toast.error('Awaaz samajh nahi aayi.');
+                            toast.error(aiUi.voiceNotUnderstood);
                         }
                     } catch (e: any) {
                         setIsListening(false);
                         toast.dismiss('voice-toast');
-                        toast.error('Voice error: ' + (e.message || 'Could not recognize speech'));
+                        toast.error('Voice error: ' + (e.message || aiUi.voiceNotUnderstood));
                     }
                     return;
                 }
@@ -588,20 +591,20 @@ function NewInvoiceContent() {
 
         const SpeechRecognitionClass = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
         if (!SpeechRecognitionClass) {
-            toast.error('Voice billing browser support missing. Use Chrome / Edge on HTTPS and allow microphone access.');
+            toast.error(aiUi.voiceUnsupported);
             return;
         }
 
         try {
             const rec = new SpeechRecognitionClass();
-            rec.lang = 'en-IN'; // Changed to en-IN so Hindi words are returned in English (Latin) script
+            rec.lang = getSpeechRecognitionLang(selectedLang, true);
             rec.continuous = false;
             rec.interimResults = false;
             rec.maxAlternatives = 10;
 
             rec.onstart = () => {
                 setIsListening(true);
-                toast.loading('🎙️ Listening... Bolye', { id: 'voice-toast' });
+                toast.loading(`🎙️ ${aiUi.listeningToast}`, { id: 'voice-toast' });
             };
 
             rec.onresult = (e: any) => {
@@ -618,9 +621,9 @@ function NewInvoiceContent() {
                 setIsListening(false);
                 rec.abort();
                 toast.dismiss('voice-toast');
-                if (e.error === 'network') toast.error('Internet check karein (Network Problem).');
-                else if (e.error === 'no-speech') toast.error('Mic se koi awaaz nahi mili. Button dabayein aur turant bolen.');
-                else if (e.error === 'not-allowed' || e.error === 'permission-denied') toast.error('Mic ki permission allow karein browser me.');
+                if (e.error === 'network') toast.error(aiUi.networkError);
+                else if (e.error === 'no-speech') toast.error(aiUi.noSpeech);
+                else if (e.error === 'not-allowed' || e.error === 'permission-denied') toast.error(aiUi.micDenied);
                 else toast.error(`Voice error: ${e.error}`);
             };
 
@@ -632,7 +635,7 @@ function NewInvoiceContent() {
             rec.start();
         } catch (err) {
             setIsListening(false);
-            toast.error('Voice billing start nahi ho paayi. Browser ya mic access check karein.');
+            toast.error(aiUi.voiceStartFailed);
         }
     };
 
@@ -640,12 +643,13 @@ function NewInvoiceContent() {
         const storeProducts = (useStore.getState() as any).products || [];
         const liveProducts = storeProducts.filter((p: any) => p?.id && p?.name && p?.status !== 'INACTIVE');
 
-        if (liveProducts.length === 0) return toast.error('Inventory khali hai. Pehle products add karein.');
+        if (liveProducts.length === 0) return toast.error(aiUi.emptyInventory);
 
         const heard = transcripts[0];
-        toast.loading(`Samajh rahe hain: "${heard}"...`, { id: 'voice-parsing' });
+        toast.loading(aiUi.understanding(heard), { id: 'voice-parsing' });
 
         let parsedItems: any[] = [];
+        let aiReply = '';
         let usedAI = true;
 
         try {
@@ -655,6 +659,7 @@ function NewInvoiceContent() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     transcript: heard,
+                    language: selectedLang,
                     products: liveProducts.map((p: any) => ({ id: p.id, name: p.name }))
                 })
             });
@@ -667,6 +672,9 @@ function NewInvoiceContent() {
             const data = await res.json();
             if (!res.ok) throw new Error('Fallback');
 
+            if (typeof data?.reply === 'string' && data.reply.trim()) {
+                aiReply = data.reply.trim();
+            }
             if (data.items && data.items.length > 0) {
                 parsedItems = data.items;
             }
@@ -767,10 +775,20 @@ function NewInvoiceContent() {
             });
 
             toast.dismiss('voice-parsing');
-            toast.success(`✅ ${addedCount} Product(s) Add Ho Gaye! ${usedAI ? '' : '(Offline Mode)'}`);
+            const confirmMsg = aiReply || aiUi.productsAdded(addedCount, usedAI);
+            toast.success(`✅ ${confirmMsg}`);
+            if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(confirmMsg);
+                    utterance.lang = getSpeechSynthesisLang(selectedLang);
+                    window.speechSynthesis.speak(utterance);
+                } catch { }
+            }
         } else {
             toast.dismiss('voice-parsing');
-            toast.error(`Suna: "${heard}", par koi item samajh nahi aaya.`);
+            const missMsg = aiReply || aiUi.noItemMatched(heard);
+            toast.error(missMsg);
         }
     };
 

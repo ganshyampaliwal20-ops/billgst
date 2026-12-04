@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import https from 'https';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { LANGUAGE_PROMPT_MAP } from "@/lib/ai-i18n";
 
 async function fetchGemini(apiKey: string, prompt: string): Promise<string> {
     const payload = {
@@ -50,15 +50,17 @@ async function fetchGemini(apiKey: string, prompt: string): Promise<string> {
 }
 
 export async function POST(request: Request) {
-    let isEn = false;
+    let targetLang = 'en';
     try {
         const session: any = await getServerSession(authOptions as any);
         if (!session?.user?.id) {
-            return NextResponse.json({ reply: 'Session expired. Kripya wapas login karein.', action: 'REPLY' }, { status: 401 });
+            return NextResponse.json({ reply: 'Session expired. Please login again.', action: 'REPLY' }, { status: 401 });
         }
 
         const { message, language, customerNames = [], productNames = [], staffNames = [], businessContext = {} } = await request.json();
-        isEn = language === 'en';
+        targetLang = (language || 'en').toLowerCase();
+        const isEn = targetLang === 'en';
+        const targetLangLabel = LANGUAGE_PROMPT_MAP[targetLang] || 'English';
 
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) {
@@ -113,8 +115,13 @@ You MUST respond ONLY with a valid JSON object matching this structure:
 {
   "action": "CREATE_INVOICE" | "MARK_ATTENDANCE" | "ADD_EXPENSE" | "ADD_INVENTORY" | "ADD_CUSTOMER" | "ADD_SUPPLIER" | "RECORD_PAYMENT" | "GET_BALANCE" | "CREATE_PURCHASE" | "NAVIGATE" | "REPLY" | "SPEAK_ANSWER" | "SEND_REMINDERS",
   "payload": { ... },
-  "reply": "A helpful response in ${isEn ? 'English' : 'Hinglish'} to be spoken back to the user."
+  "reply": "A helpful response STRICTLY in ${targetLangLabel} to be shown and spoken back to the user."
 }
+
+CRITICAL LANGUAGE & TRANSLATION RULE:
+- The user's selected app language is **${targetLangLabel}** (code: "${targetLang}").
+- Even if the user speaks or types in Hindi, Hinglish, English, or any mixed regional language (e.g. "Raju ka 500 ka bill banao"), you MUST understand their intent accurately AND write the "reply" field **STRICTLY in ${targetLangLabel}**.
+${isEn ? '- NEVER write Hindi or Hinglish words in "reply" (no "Ji", "bilkul", "kripya", "raha hu", "ban gaya"). Use clear, polite, natural English ONLY.' : `- Always write "reply" strictly in ${targetLangLabel}, never in another language.`}
 
 Payload rules based on Action:
 - For CREATE_INVOICE: payload should be {"customerName": "name or null", "amount": number or null, "items": [{"name": "item name", "qty": number}]}
@@ -127,33 +134,48 @@ Payload rules based on Action:
 - For GET_BALANCE: payload should be {"partyName": "name of person"}
 - For CREATE_PURCHASE: payload should be {"supplierName": "name or null", "amount": number or null, "items": [{"name": "item name", "qty": number}]}
 - For NAVIGATE: payload should be {"path": "/dashboard/inventory" | "/dashboard/customers" | "/dashboard/reports" | "/dashboard/settings" | "/dashboard/expenses" | "/dashboard/staff" | "/dashboard/suppliers" | "/dashboard/purchases"}
-- For REPLY: payload MUST be null. (The 'reply' string should contain your conversational answer).
+- For REPLY: payload MUST be null. (The 'reply' string should contain your conversational answer in ${targetLangLabel}).
 
+${isEn ? `Examples (notice how even Hindi/Hinglish input gets a strict English reply):
+Example User: "What can you do?"
+Output: {"action": "REPLY", "payload": null, "reply": "I am your BillGST AI Assistant! 😊 I can handle your daily business tasks such as:\\n🧾 Creating GST & Non-GST bills\\n📦 Managing inventory\\n💸 Tracking expenses\\n🙋‍♂️ Marking staff attendance\\n📲 Sending WhatsApp payment reminders\\nHow can I help you today?"}
+
+Example User: "Raju ka 500 ka bill banao 1 mobile bhi daal dena"
+Output: {"action": "CREATE_INVOICE", "payload": {"customerName": "Raju", "amount": 500, "items": [{"name": "mobile", "qty": 1}]}, "reply": "Sure! I have added 1 mobile to Raju's bill. Please review and click Save."}
+
+Example User: "Add 500 expense for electricity"
+Output: {"action": "ADD_EXPENSE", "payload": {"description": "electricity", "amount": 500}, "reply": "Done! I am opening expenses to add ₹500 for electricity. Please verify and save."}
+
+Example User: "Anil ko customer me add karo 9999999999"
+Output: {"action": "ADD_CUSTOMER", "payload": {"name": "Anil", "phone": "9999999999"}, "reply": "Got it! I have filled in Anil's details to add as a customer. Please click Save."}
+
+Example User: "Raju paid 500 rupees"
+Output: {"action": "RECORD_PAYMENT", "payload": {"partyName": "Raju", "amount": 500, "type": "IN"}, "reply": "I have opened a ₹500 payment received entry for Raju. Please confirm and save."}
+
+Example User: "Check Rahul balance"
+Output: {"action": "GET_BALANCE", "payload": {"partyName": "Rahul"}, "reply": "Sure, checking Rahul's balance right now."}
+
+Example User: "What are today's total sales?"
+Output: {"action": "SPEAK_ANSWER", "payload": null, "reply": "Today's total sales are ₹5000."}
+
+Example User: "Send payment reminder to everyone"
+Output: {"action": "SEND_REMINDERS", "payload": null, "reply": "Sure, preparing WhatsApp payment reminders for all customers with pending dues."}` : `Examples (keep "reply" strictly in ${targetLangLabel}):
 Example User: "Tum kya kya kar sakte ho?"
 Output: {"action": "REPLY", "payload": null, "reply": "Main aapka BillGST Assistant hu! 😊 Main aapke business ke saare kaam sambhal sakta hu, jaise:\\n🧾 Bills banana\\n📦 Inventory manage karna\\n💸 Kharcha likhna\\n🙋‍♂️ Staff ki attendance lagana\\n📲 Aur pending customers ko WhatsApp reminder bhejna.\\nBataiye, main aapki kis kaam me madad karu?"}
 
 Example User: "Raju ka 500 ka bill banao 1 mobile bhi daal dena"
-Output: {"action": "CREATE_INVOICE", "payload": {"customerName": "Raju", "amount": 500, "items": [{"name": "mobile", "qty": 1}]}, "reply": "Ji bilkul, Raju ka bill me mobile add kar diya hai, kripya save button dabayein."}
+Output: {"action": "CREATE_INVOICE", "payload": {"customerName": "Raju", "amount": 500, "items": [{"name": "mobile", "qty": 1}]}, "reply": "Ji bilkul, Raju ke bill me mobile add kar diya hai, kripya save button dabayein."}
 
 Example User: "ganshyam ka 500 expenses me add karo"
-Output: {"action": "ADD_EXPENSE", "payload": {"description": "ganshyam", "amount": 500}, "reply": "Ji, Ganshyam ke naam ka 500 rupaye ka expense add karne ke liye add kar diya hai."}
-
-Example User: "Anil ko customer me add karo 9999999999"
-Output: {"action": "ADD_CUSTOMER", "payload": {"name": "Anil", "phone": "9999999999"}, "reply": "Ji, Anil ko add karne ke liye add kar diya hai."}
-
-Example User: "Raju ne 500 rupaye jama karaye"
-Output: {"action": "RECORD_PAYMENT", "payload": {"partyName": "Raju", "amount": 500, "type": "IN"}, "reply": "Ji, Raju ki 500 rupaye ki jama entry open kar di hai, kripya save karein."}
-
-Example User: "Rahul ka balance batao"
-Output: {"action": "GET_BALANCE", "payload": {"partyName": "Rahul"}, "reply": "Ji, main Rahul ka balance check kar raha hu."}
+Output: {"action": "ADD_EXPENSE", "payload": {"description": "ganshyam", "amount": 500}, "reply": "Ji, Ganshyam ke naam ka 500 rupaye ka expense add karne ke liye details fill kar di hain."}
 
 Example User: "Aaj ki sale kitni hui"
 Output: {"action": "SPEAK_ANSWER", "payload": null, "reply": "Aaj ki total sale ₹5000 hui hai."}
 
 Example User: "Sabko payment reminder bhej do"
-Output: {"action": "SEND_REMINDERS", "payload": null, "reply": "Ji, main sabhi pending customers ko WhatsApp par reminder bhej raha hu."}
+Output: {"action": "SEND_REMINDERS", "payload": null, "reply": "Ji, main sabhi pending customers ko WhatsApp par reminder bhej raha hu."}`}
 
-Make the "reply" string sound natural, helpful, enthusiastic, and polite in ${isEn ? 'English' : 'Hinglish'}. Use emojis where appropriate. ALWAYS tell the user what you are doing, and if it involves a form, ALWAYS remind them to click the Save button!
+Make the "reply" string sound natural, helpful, enthusiastic, and polite STRICTLY in ${targetLangLabel}. Use emojis where appropriate. ALWAYS tell the user what you are doing, and if it involves a form, ALWAYS remind them to click the Save button!
 Return ONLY the JSON. No markdown backticks.`;
 
         const responseText = await fetchGemini(apiKey, prompt);
@@ -164,7 +186,7 @@ Return ONLY the JSON. No markdown backticks.`;
             return NextResponse.json(data);
         } catch (e) {
             console.error("Failed to parse Gemini output:", jsonStr);
-            return NextResponse.json({ reply: isEn ? "Sorry, I couldn't understand that. Please say it again." : "Maaf kijiye, main theek se samajh nahi paaya. Kripya dobara bole." });
+            return NextResponse.json({ reply: targetLang === 'en' ? "Sorry, I couldn't understand that. Please say it again." : "Maaf kijiye, main theek se samajh nahi paaya. Kripya dobara bolein." });
         }
 
     } catch (error: any) {
@@ -177,7 +199,7 @@ Return ONLY the JSON. No markdown backticks.`;
             errorMessage = "Aapki Gemini AI API Key galat ya invalid hai. Kripya .env.local check karein aur sahi key dalein.";
         }
         
-        if (isEn) {
+        if (targetLang === 'en') {
             errorMessage = "Sorry, the system is busy right now. Please try again later.";
             if (error?.message?.includes("429 Too Many Requests") || error?.message?.includes("quota")) {
                 errorMessage = "Your Gemini AI API Key quota is exhausted. Please enter a new key in .env.local.";
