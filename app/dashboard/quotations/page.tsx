@@ -5,7 +5,7 @@ import { FaPlus, FaSearch, FaHandHoldingUsd, FaWhatsapp, FaDownload, FaTimes, Fa
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
-import { generateQuotationPDF } from '@/lib/pdf-generator';
+// pdf-generator dynamically imported on demand
 import { toast } from 'react-hot-toast';
 import { getVisitingCardText, openWhatsAppChat } from '@/lib/whatsapp-utils';
 
@@ -72,6 +72,7 @@ export default function QuotationsPage() {
     const handleDownload = async (q: any) => {
         try {
             const loadToast = toast.loading('Generating PDF...');
+            const { generateQuotationPDF } = await import('@/lib/pdf-generator');
             await generateQuotationPDF(q, businessProfile, true);
             toast.dismiss(loadToast);
             toast.success('Downloaded!');
@@ -87,6 +88,7 @@ export default function QuotationsPage() {
             return;
         }
         try {
+            const { generateQuotationPDF } = await import('@/lib/pdf-generator');
             const pdfDoc = await generateQuotationPDF(q, businessProfile, false);
             if (!pdfDoc) return;
             const blob = pdfDoc.output('blob');
@@ -118,7 +120,6 @@ export default function QuotationsPage() {
     return (
         <div className="quotations-list-wrapper">
             <style dangerouslySetInnerHTML={{ __html: `
-                @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
                 
                 :root {
                     --bg: #f0f2f8; --white: #fff; --ink: #0c0e1a; --ink2: #2c3050; --ink3: #6b718f; --ink4: #a8adc4;

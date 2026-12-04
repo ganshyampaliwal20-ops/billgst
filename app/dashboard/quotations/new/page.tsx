@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
 import { toast } from 'react-hot-toast';
-import { generateQuotationPDF } from '@/lib/pdf-generator';
+// pdf-generator dynamically imported on demand
 import { FaSave, FaPlus, FaTrash, FaFileInvoice, FaCalculator, FaUser, FaPhone, FaCalendarAlt, FaMapMarkerAlt, FaIdCard, FaEnvelope, FaCheckCircle, FaFileAlt, FaEye, FaDownload } from 'react-icons/fa';
 
 export default function NewQuotationPage() {
@@ -111,6 +111,7 @@ export default function NewQuotationPage() {
                 type: 'QUOTATION'
             };
             const loadToast = toast.loading('Generating PDF...');
+            const { generateQuotationPDF } = await import('@/lib/pdf-generator');
             await generateQuotationPDF(quotationData, businessProfile, true);
             toast.dismiss(loadToast);
             toast.success('Downloaded!');
@@ -127,6 +128,7 @@ export default function NewQuotationPage() {
                 items: items.map(it => ({...it, amount: it.quantity * it.rate, product_name: it.product, unit_price: it.rate, gst_rate: it.gst})).filter(it => it.product && it.quantity > 0),
                 type: 'QUOTATION'
             };
+            const { generateQuotationPDF } = await import('@/lib/pdf-generator');
             const doc = await generateQuotationPDF(quotationData, businessProfile, false);
             if (doc) {
                 window.open(URL.createObjectURL(doc.output('blob')), '_blank');
@@ -138,7 +140,6 @@ export default function NewQuotationPage() {
     return (
         <div className="quo-wrapper">
             <style dangerouslySetInnerHTML={{ __html: `
-                @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
                 
                 :root {
                     --bg: #f0f2f8; --white: #fff; --ink: #0c0e1a; --ink2: #2c3050; --ink3: #6b718f; --ink4: #a8adc4;

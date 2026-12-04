@@ -83,6 +83,8 @@ export const metadata: Metadata = {
 
 import InstallAppBanner from "@/app/components/InstallAppBanner";
 import CapacitorHandler from "@/app/components/CapacitorHandler";
+import DeferredTablerCSS from "@/app/components/DeferredTablerCSS";
+import NavigationProgress from "@/app/components/NavigationProgress";
 
 export default function RootLayout({
   children,
@@ -92,18 +94,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
-        
         <link rel="preconnect" href="https://billgst.in" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://billgst.in" />
-        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/tabler-icons.min.css" precedence="default"
-          
-          
-          
-        />
         <noscript>
           <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/tabler-icons.min.css"/>
         </noscript>
@@ -201,8 +194,10 @@ export default function RootLayout({
           }}
         />
         <SessionWrapper>
+          <NavigationProgress />
           {children}
         </SessionWrapper>
+        <DeferredTablerCSS />
         <InstallAppBanner />
         <CapacitorHandler />
         <Toaster

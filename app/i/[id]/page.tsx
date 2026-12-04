@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { generateInvoicePDF } from '../../../lib/pdf-generator';
+// pdf-generator dynamically imported on demand
 
 function formatCurrency(amount: number) {
     if (isNaN(amount) || amount === undefined || amount === null) return '₹0';
@@ -41,6 +41,7 @@ export default function InvoiceViewer() {
         setPdfGenerating(true);
         try {
             const { downloadAndShareFile } = await import('../../../lib/utils');
+            const { generateInvoicePDF } = await import('../../../lib/pdf-generator');
             const doc = await generateInvoicePDF(invoice, invoice.business_profile, false);
             if (!doc) throw new Error('Failed to generate');
 

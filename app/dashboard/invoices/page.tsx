@@ -623,7 +623,6 @@ export default function InvoicesPage() {
         <div className="new-invoice-page">
             <style dangerouslySetInnerHTML={{
                 __html: `
-                @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
                 
                 .new-invoice-page {
                     font-family: 'Plus Jakarta Sans', sans-serif;
@@ -828,8 +827,6 @@ export default function InvoicesPage() {
             
 
 
-
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
 
 .ns-wrapper {
     --ink:#12182A; --ink-soft:#3A4356; --muted:#7C8399; --hairline:#E7E3D8; --paper:#FBF9F4; --paper-2:#F3EFE3; --page:#EDE9DC; --brass:#A9803F; --brass-dark:#7C5C29; --brass-tint:#F3E6CC; --green:#1E7A5F; --green-tint:#DEEFE7; --red:#B23B34; --red-tint:#F7E3E0; --navy:#0E1526; --radius-lg:20px; --radius-md:12px;

@@ -53,26 +53,48 @@ export default function DashboardLayout({
 
     useEffect(() => {
         setIsMounted(true);
-        let prefetchTimer: ReturnType<typeof setTimeout> | undefined;
+        let secondaryTimer: ReturnType<typeof setTimeout> | undefined;
+        let dataWarmTimer: ReturnType<typeof setTimeout> | undefined;
 
         // Only fetch profile if session is active
         if (typeof window !== 'undefined' && status === 'authenticated') {
             fetchBusinessProfile();
 
-            // Warm-prefetch primary dashboard sub-routes in background so clicks feel instant
-            const prefetchRoutes = [
+            // Wave 1: immediately prefetch primary high-traffic dashboard sub-routes
+            const primaryRoutes = [
                 '/dashboard/invoices/new',
+                '/dashboard/expenses',
+                '/dashboard/staff',
+                '/dashboard/reports',
                 '/dashboard/invoices',
                 '/dashboard/customers',
                 '/dashboard/inventory',
-                '/dashboard/reports',
-                '/dashboard/staff',
-                '/dashboard/expenses',
-                '/dashboard/settings',
             ];
-            prefetchTimer = setTimeout(() => {
-                prefetchRoutes.forEach(route => router.prefetch(route));
-            }, 500);
+            primaryRoutes.forEach(route => router.prefetch(route));
+
+            // Wave 2: prefetch secondary routes shortly after mount
+            const secondaryRoutes = [
+                '/dashboard/quotations',
+                '/dashboard/suppliers',
+                '/dashboard/purchases',
+                '/dashboard/gst-returns',
+                '/dashboard/settings',
+                '/dashboard/store',
+                '/dashboard/expenses/new',
+            ];
+            secondaryTimer = setTimeout(() => {
+                secondaryRoutes.forEach(route => router.prefetch(route));
+            }, 250);
+
+            // Warm up core Zustand slices in background so opening sub-pages has zero network wait
+            dataWarmTimer = setTimeout(() => {
+                const state = useStore.getState() as any;
+                state.fetchInvoices?.(false, 1);
+                state.fetchCustomers?.(false, 1);
+                state.fetchProducts?.(false, 1);
+                state.fetchExpenses?.(false, 1);
+                state.fetchQuotations?.(false, 1);
+            }, 150);
 
             // Role-based route protection
             const userRole = normalizeRole(session?.user?.role);
@@ -110,7 +132,8 @@ export default function DashboardLayout({
         // Data is fetched on-demand when components mount
 
         return () => {
-            if (prefetchTimer) clearTimeout(prefetchTimer);
+            if (secondaryTimer) clearTimeout(secondaryTimer);
+            if (dataWarmTimer) clearTimeout(dataWarmTimer);
         };
     }, [status]); // Only re-run when authentication status changes
 

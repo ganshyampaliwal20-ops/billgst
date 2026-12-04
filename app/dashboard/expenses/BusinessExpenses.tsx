@@ -1245,7 +1245,6 @@ export default function BusinessExpensesPage() {
 
         // Immediate IDB write
         try {
-            const { idb } = await import('../../../lib/idb');
             const storageKey = session?.user?.id ? `hisaab_pro_data_${session.user.id}` : 'hisaab_pro_data';
             if (nextList.length > 0) await idb.set(storageKey, nextList);
         } catch (e) { }
@@ -1302,7 +1301,6 @@ export default function BusinessExpensesPage() {
 
         // Immediate IDB write
         try {
-            const { idb } = await import('../../../lib/idb');
             const storageKey = session?.user?.id ? `hisaab_pro_data_${session.user.id}` : 'hisaab_pro_data';
             if (nextList.length > 0) await idb.set(storageKey, nextList);
         } catch (e) { }
@@ -1401,7 +1399,6 @@ export default function BusinessExpensesPage() {
 
         // 3. Immediate write to IDB & server sync
         try {
-            const { idb } = await import('../../../lib/idb');
             const storageKey = session?.user?.id ? `hisaab_pro_data_${session.user.id}` : 'hisaab_pro_data';
             await idb.set(storageKey, nextCustomers);
 
@@ -1438,9 +1435,9 @@ export default function BusinessExpensesPage() {
         // 1. Calculate new balance for validation
         const currentCustomer = customers.find(c => String(c.id) === String(curCid));
         if (currentCustomer) {
-            let projectedBalance = currentCustomer.balance;
+            let projectedBalance = currentCustomer.balance || 0;
             if (editTxnId) {
-                const oldTxn = currentCustomer.txns.find((t: any) => String(t.id) === String(editTxnId));
+                const oldTxn = (currentCustomer.txns || []).find((t: any) => String(t.id) === String(editTxnId));
                 if (oldTxn) {
                     const oldIsDebit = oldTxn.type !== 'credit';
                     projectedBalance -= (oldIsDebit ? oldTxn.amt : -oldTxn.amt);
@@ -1458,8 +1455,8 @@ export default function BusinessExpensesPage() {
 
         setCustomers(customers.map(c => {
             if (String(c.id) === String(curCid)) {
-                let newTxns = [...c.txns];
-                let newBalance = c.balance;
+                let newTxns = [...(c.txns || [])];
+                let newBalance = c.balance || 0;
 
                 if (editTxnId) {
                     const oldTxn = newTxns.find((t: any) => String(t.id) === String(editTxnId));
@@ -1675,7 +1672,6 @@ export default function BusinessExpensesPage() {
 
         // 3. Immediately clean up storage
         try {
-            const { idb } = await import('../../../lib/idb');
             const storageKey = session?.user?.id ? `hisaab_pro_data_${session.user.id}` : 'hisaab_pro_data';
             await idb.set(storageKey, remainingCusts);
             if (session?.user?.id) {
@@ -1735,7 +1731,7 @@ export default function BusinessExpensesPage() {
         showToast(t.excelGenerating || '⏳ Customer Excel ban raha hai...');
         try {
             let csv = "Date,Description,Type,Credit (Received),Debit (Given)\n";
-            const sortedTxns = [...currentCust.txns].sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime());
+            const sortedTxns = [...(currentCust.txns || [])].sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
             sortedTxns.forEach(t => {
                 const isCr = t.type === 'credit';
@@ -1794,7 +1790,7 @@ export default function BusinessExpensesPage() {
                         if (String(c.id) !== String(curCid)) return c;
                         return {
                             ...c,
-                            txns: c.txns.map((t: any) => String(t.id) === String(txnId) ? { ...t, photos: [...(t.photos || []), compressedUrl] } : t)
+                            txns: (c.txns || []).map((t: any) => String(t.id) === String(txnId) ? { ...t, photos: [...(t.photos || []), compressedUrl] } : t)
                         };
                     }));
                     setCanSave(true);
@@ -2033,26 +2029,27 @@ export default function BusinessExpensesPage() {
                         return (
                             <>
                                 {filtered.slice(0, visibleCount).map(c => {
-                                    const isNeg = c.balance < 0;
-                                    const bal = Math.abs(c.balance);
+                                    const safeTxns = Array.isArray(c.txns) ? c.txns : [];
+                                    const isNeg = (c.balance || 0) < 0;
+                                    const bal = Math.abs(c.balance || 0);
                                     const fmtBal = bal >= 1000 ? '₹' + (bal / 1000).toFixed(1) + 'K' : '₹' + bal;
-                                    const sortedTxns = [...c.txns].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+                                    const sortedTxns = [...safeTxns].sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
                                     const lastTxn = sortedTxns[0];
                                     const lastDate = lastTxn ? formatDateShort(lastTxn.date) : '—';
                                     return (
                                         <div className="cust-item" key={c.id} onClick={() => isBulkMode ? toggleBulkSelect(c.id) : handleOpenDetail(c.id)} style={{ border: isBulkMode && bulkSelected.has(c.id) ? '2px solid #10b981' : '2px solid transparent', transition: 'all 0.2s' }}>
-                                            <div className="cust-av" style={{ background: isBulkMode ? (bulkSelected.has(c.id) ? '#10b981' : '#e5e7eb') : (c.photo ? 'transparent' : getColor(c.name)) }}>
+                                            <div className="cust-av" style={{ background: isBulkMode ? (bulkSelected.has(c.id) ? '#10b981' : '#e5e7eb') : (c.photo ? 'transparent' : getColor(c.name || 'Customer')) }}>
                                                 {isBulkMode ? (
                                                     bulkSelected.has(c.id) ? <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" width="20" height="20"><polyline points="20 6 9 17 4 12" /></svg> : null
                                                 ) : (
-                                                    c.photo ? <img src={c.photo} style={{ width: '100%', height: '100%', borderRadius: '13px', objectFit: 'cover' }} alt="" /> : initials(c.name)
+                                                    c.photo ? <img src={c.photo} style={{ width: '100%', height: '100%', borderRadius: '13px', objectFit: 'cover' }} alt="" /> : initials(c.name || 'C')
                                                 )}
                                             </div>
                                             <div className="cust-mid">
-                                                <div className="cust-name">{c.name}</div>
+                                                <div className="cust-name">{c.name || 'Unnamed'}</div>
                                                 <div className="cust-meta">
-                                                    <span className="cust-tag">{c.txns.length} {t.entryText || 'entry'}</span>
-                                                    <span className="cust-tag">{c.type}</span>
+                                                    <span className="cust-tag">{safeTxns.length} {t.entryText || 'entry'}</span>
+                                                    <span className="cust-tag">{c.type || 'customer'}</span>
                                                     <span className="cust-date">{lastDate}</span>
                                                 </div>
                                             </div>
@@ -2064,19 +2061,7 @@ export default function BusinessExpensesPage() {
                                     );
                                 })}
                                 {visibleCount < filtered.length && (
-                                    <div
-                                        ref={(el) => {
-                                            if (!el) return;
-                                            const observer = new IntersectionObserver(([entry]) => {
-                                                if (entry.isIntersecting) setVisibleCount(v => v + 50);
-                                            }, { rootMargin: '100px' });
-                                            observer.observe(el);
-                                            return () => observer.disconnect();
-                                        }}
-                                        style={{ height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                                    >
-                                        <span style={{ fontSize: '13px', color: 'var(--ink4)' }}>Loading more...</span>
-                                    </div>
+                                    <LoadMoreTrigger onVisible={() => setVisibleCount(v => v + 50)} />
                                 )}
                             </>
                         );
@@ -2169,7 +2154,7 @@ export default function BusinessExpensesPage() {
                                     <strong>{fmt(Math.abs(custStats.net))}</strong> {t.isCurrentlyPending || 'is currently pending.'}
                                 </div>
                                 <div style={{ fontSize: '11px', color: '#64748b', marginTop: '6px' }}>
-                                    <span>{t.lastPaymentWasOn || 'Last payment was on'} {formatDateShort(currentCust.txns[0]?.date || '')} {t.onDateText || '.'}</span>
+                                    <span>{t.lastPaymentWasOn || 'Last payment was on'} {formatDateShort(currentCust.txns?.[0]?.date || '')} {t.onDateText || '.'}</span>
                                 </div>
                             </div>
                         )}
@@ -2216,8 +2201,8 @@ export default function BusinessExpensesPage() {
 
                         <div className="chat-txn-list">
                             {(() => {
-                                let runningBalTracker = currentCust.balance;
-                                const txnsWithBal = currentCust.txns.map((t: any) => {
+                                let runningBalTracker = currentCust.balance || 0;
+                                const txnsWithBal = (currentCust.txns || []).map((t: any) => {
                                     const runningBal = runningBalTracker;
                                     const isDebit = t.type !== 'credit';
                                     runningBalTracker -= (isDebit ? t.amt : -t.amt);
@@ -2231,7 +2216,8 @@ export default function BusinessExpensesPage() {
 
                                 const groups: any = {};
                                 txnsToRender.forEach((t: any) => {
-                                    const dStr = t.date.split('T')[0] || t.date;
+                                    const rawDate = typeof t.date === 'string' ? t.date : (t.date ? new Date(t.date).toISOString() : '');
+                                    const dStr = rawDate.split('T')[0] || rawDate || 'Unknown';
                                     if (!groups[dStr]) groups[dStr] = [];
                                     groups[dStr].push(t);
                                 });
@@ -2671,6 +2657,36 @@ export default function BusinessExpensesPage() {
 
             {/* Toast */}
             <div id="toast" className={toastMsg ? 'show' : ''}>{toastMsg}</div>
+        </div>
+    );
+}
+
+function LoadMoreTrigger({ onVisible }: { onVisible: () => void }) {
+    const ref = useRef<HTMLDivElement | null>(null);
+    const onVisibleRef = useRef(onVisible);
+    useEffect(() => {
+        onVisibleRef.current = onVisible;
+    }, [onVisible]);
+
+    useEffect(() => {
+        const el = ref.current;
+        if (!el || typeof IntersectionObserver === 'undefined') return;
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) onVisibleRef.current();
+            },
+            { rootMargin: '100px' }
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
+
+    return (
+        <div
+            ref={ref}
+            style={{ height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        >
+            <span style={{ fontSize: '13px', color: 'var(--ink4)' }}>Loading more...</span>
         </div>
     );
 }

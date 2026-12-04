@@ -2033,24 +2033,34 @@ function ProgressBar({ pct, color = T.amber, thin = false }: any) {
   );
 }
 function SegmentedBar({ segments, total }: any) {
+  const safeTotal = total > 0 ? total : 1;
   return (
     <div style={{ width: "100%", height: 10, background: "rgba(255,255,255,0.06)", borderRadius: 999, overflow: "hidden", display: "flex" }}>
       {segments.map((s: any, i: number) => (
-        <div key={i} style={{ width: `${(s.value / total) * 100}%`, background: s.color }} />
+        <div key={i} style={{ width: `${(s.value / safeTotal) * 100}%`, background: s.color }} />
       ))}
     </div>
   );
 }
 function Donut({ segments, total, centerLabel, centerSub }: any) {
-  let cumulative = 0;
-  const gradientParts = segments.map((s: any) => {
-    const start = (cumulative / total) * 360;
-    cumulative += s.value;
-    const end = (cumulative / total) * 360;
-    return `${s.color} ${start}deg ${end}deg`;
-  });
+  const safeTotal = total > 0 ? total : 1;
+  const gradientParts = (Array.isArray(segments) ? segments : []).reduce(
+    (state: { parts: string[]; acc: number }, s: any) => {
+      const start = (state.acc / safeTotal) * 360;
+      const nextAcc = state.acc + (Number(s.value) || 0);
+      const end = (nextAcc / safeTotal) * 360;
+      return {
+        parts: [...state.parts, `${s.color} ${start}deg ${end}deg`],
+        acc: nextAcc,
+      };
+    },
+    { parts: [] as string[], acc: 0 }
+  ).parts;
+  const background = gradientParts.length > 0 && total > 0
+    ? `conic-gradient(${gradientParts.join(",")})`
+    : "rgba(255,255,255,0.08)";
   return (
-    <div style={{ width: 192, height: 192, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: `conic-gradient(${gradientParts.join(",")})` }}>
+    <div style={{ width: 192, height: 192, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background }}>
       <div style={{ width: 128, height: 128, borderRadius: "50%", background: T.card, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
         <span style={{ fontSize: 20, fontWeight: 700 }}>{centerLabel}</span>
         <span style={{ fontSize: 12, color: T.textDim, marginTop: 4 }}>{centerSub}</span>
