@@ -9,9 +9,12 @@ const PersonalExpenses = dynamic(() => import('./PersonalExpenses'), {
 
 export default function ExpensesWrapper() {
   const [tab, setTab] = useState<'business' | 'personal'>('business');
+  const [isBusinessDetailOpen, setIsBusinessDetailOpen] = useState(false);
+
+  const showModeToggle = !(tab === 'business' && isBusinessDetailOpen);
 
   return (
-    <div className="w-full flex flex-col pt-14 md:pt-16">
+    <div className="w-full flex flex-col">
       <style dangerouslySetInnerHTML={{__html: `
         .expense-toggle-wrap {
           width: 100%;
@@ -90,44 +93,53 @@ export default function ExpensesWrapper() {
         }
       `}} />
 
-      {/* Tab Navigation (Exact User Design) */}
-      <div className="flex w-full justify-center items-center px-4 md:px-6 pt-6 pb-4 bg-transparent">
-        <div className="expense-toggle-wrap">
-          <div className={`expense-toggle ${tab === 'personal' ? 'personal' : 'business'}`}>
-            <div className="thumb"></div>
-            <button
-              type="button"
-              className={tab === 'business' ? 'active' : ''}
-              onClick={() => setTab('business')}
-            >
-              <span className="icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="7" width="18" height="13" rx="2"></rect>
-                  <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                </svg>
-              </span>
-              Business Expenses
-            </button>
-            <button
-              type="button"
-              className={tab === 'personal' ? 'active' : ''}
-              onClick={() => setTab('personal')}
-            >
-              <span className="icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                  <circle cx="12" cy="7" r="4"></circle>
-                </svg>
-              </span>
-              Personal Expenses
-            </button>
+      {/* Tab Navigation (Exact User Design) - hidden when viewing customer ledger details */}
+      {showModeToggle && (
+        <div className="flex w-full justify-center items-center px-4 md:px-6 pt-2 pb-2 bg-transparent">
+          <div className="expense-toggle-wrap">
+            <div className={`expense-toggle ${tab === 'personal' ? 'personal' : 'business'}`}>
+              <div className="thumb"></div>
+              <button
+                type="button"
+                className={tab === 'business' ? 'active' : ''}
+                onClick={() => setTab('business')}
+              >
+                <span className="icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="7" width="18" height="13" rx="2"></rect>
+                    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  </svg>
+                </span>
+                Business Expenses
+              </button>
+              <button
+                type="button"
+                className={tab === 'personal' ? 'active' : ''}
+                onClick={() => {
+                  setIsBusinessDetailOpen(false);
+                  setTab('personal');
+                }}
+              >
+                <span className="icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                </span>
+                Personal Expenses
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Content Area */}
       <div className="flex-1 w-full">
-        {tab === 'business' ? <BusinessExpensesPage /> : <PersonalExpenses />}
+        {tab === 'business' ? (
+          <BusinessExpensesPage onDetailViewChange={setIsBusinessDetailOpen} />
+        ) : (
+          <PersonalExpenses />
+        )}
       </div>
     </div>
   );

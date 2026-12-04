@@ -118,7 +118,11 @@ const DEFAULT_DATA = [
     },
 ];
 
-export default function BusinessExpensesPage() {
+export default function BusinessExpensesPage({
+    onDetailViewChange,
+}: {
+    onDetailViewChange?: (isOpen: boolean) => void;
+} = {}) {
     const [isMounted, setIsMounted] = useState(false);
     const [isLoadingData, setIsLoadingData] = useState(true);
     const [canSave, setCanSave] = useState(false);
@@ -211,6 +215,10 @@ export default function BusinessExpensesPage() {
         observer.observe(bannerRef.current);
         return () => observer.disconnect();
     }, [curCid, activeScreen]);
+
+    useEffect(() => {
+        onDetailViewChange?.((activeScreen === 'detail' && curCid !== null) || isAddEntryOpen);
+    }, [activeScreen, curCid, isAddEntryOpen, onDetailViewChange]);
 
     const toastTimeout = useRef<any>(null);
     // Track whether load has fully completed — prevent saving empty array during load
