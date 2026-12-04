@@ -13,8 +13,8 @@ export async function POST(req: Request) {
 
         const client = await pool.connect();
         try {
-            // Check if user exists
-            const userResult = await client.query('SELECT * FROM users WHERE email = $1', [email]);
+            // Check if user exists (case-insensitive)
+            const userResult = await client.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1) ORDER BY created_at ASC LIMIT 1', [email.trim()]);
 
             if (userResult.rows.length === 0) {
                 // Don't reveal if user exists or not for security, but for now we can just return success

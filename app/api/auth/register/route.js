@@ -91,10 +91,11 @@ export async function POST(request) {
             }
         }
 
-        // Create user
+        // Create user with normalized lowercase email to avoid case-sensitive duplicates
+        const normalizedEmail = email.trim().toLowerCase();
         const result = await pool.query(
             'INSERT INTO users (name, email, password, role, plan_type, subscription_status, free_invoices_balance) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, name, email, role, plan_type',
-            [name, email, hashedPassword, 'USER', planType, subStatus, initialFreeInvoices]
+            [name, normalizedEmail, hashedPassword, 'USER', planType, subStatus, initialFreeInvoices]
         );
 
         const newUserId = result.rows[0].id;

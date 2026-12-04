@@ -46,35 +46,35 @@ export const authOptions: AuthOptions = {
                 try {
                     console.log('Querying Database for user:', loginId);
                     const result = await pool.query(
-                        'SELECT * FROM users WHERE LOWER(email) = LOWER($1) OR phone = $1 OR name = $1',
+                        'SELECT * FROM users WHERE LOWER(email) = LOWER($1) OR phone = $1 OR name = $1 ORDER BY created_at ASC',
                         [loginId]
                     );
 
-                    const user = result.rows[0];
-
-                    if (!user) {
+                    if (result.rows.length === 0) {
                         console.log('Auth Error: User not found in DB');
                         return null;
                     }
 
                     console.log('User found, comparing password...');
-                    const isPasswordValid = await bcrypt.compare(
-                        password,
-                        user.password
-                    );
+                    let matchedUser = null;
+                    for (const row of result.rows) {
+                        if (row.password && await bcrypt.compare(password, row.password)) {
+                            matchedUser = row;
+                            break;
+                        }
+                    }
 
-                    if (!isPasswordValid) {
+                    if (!matchedUser) {
                         console.log('Auth Error: Password incorrect');
                         return null;
                     }
 
-
-                    console.log('Auth Success for:', user.email);
+                    console.log('Auth Success for:', matchedUser.email);
                     return {
-                        id: user.id.toString(),
-                        email: user.email,
-                        name: user.name,
-                        role: user.role
+                        id: matchedUser.id.toString(),
+                        email: matchedUser.email,
+                        name: matchedUser.name,
+                        role: matchedUser.role
                     };
                 } catch (error) {
                     console.error('Auth Error Exception:', error);
@@ -88,12 +88,15 @@ export const authOptions: AuthOptions = {
         async signIn({ user, account, profile }) {
             if (account?.provider === 'google') {
                 try {
-                    const email = user.email;
+                    const email = user.email?.trim().toLowerCase();
                     const name = user.name || 'Google User';
 
                     if (!email) return false;
 
-                    const existingUser = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
+                    const existingUser = await pool.query(
+                        'SELECT id FROM users WHERE LOWER(email) = LOWER($1) ORDER BY created_at DESC LIMIT 1',
+                        [email]
+                    );
 
                     if (existingUser.rows.length === 0) {
                         const userCountRes = await pool.query('SELECT COUNT(*) FROM users');
@@ -127,7 +130,10 @@ export const authOptions: AuthOptions = {
         async jwt({ token, user, account }) {
             // Also ensure we get the right ID and role for Google users on first login
             if (account?.provider === 'google' && user?.email) {
-                const dbUser = await pool.query('SELECT id, role FROM users WHERE email = $1', [user.email]);
+                const dbUser = await pool.query(
+                    'SELECT id, role FROM users WHERE LOWER(email) = LOWER($1) ORDER BY created_at DESC LIMIT 1',
+                    [user.email.trim().toLowerCase()]
+                );
                 if (dbUser.rows.length > 0) {
                     token.id = dbUser.rows[0].id.toString();
                     token.role = dbUser.rows[0].role;
