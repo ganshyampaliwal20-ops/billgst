@@ -1711,5 +1711,153 @@ Agar aap **BillGST** (kai log **GoBillGST** bhi search karte hain) ke baare me j
 
 [**Official BillGST Par Free Account Banayein →**](/register)
         `
+    },
+    {
+        slug: 'kirana-store-billing-software-free-india',
+        title: 'Best Free Kirana Store Billing Software & Voice Bill App in India (2026)',
+        description: 'Run your Kirana & grocery store fast with 100% free GST billing, Hindi/English Voice Billing, Barcode scanner, Low Stock alerts & WhatsApp Udhaar Khata.',
+        date: 'December 7, 2026',
+        author: 'BillGST Team',
+        category: 'Business Guides',
+        image: '/logo.png',
+        keywords: ['kirana store billing software free', 'grocery shop billing app india', 'free pos software india', 'voice billing app kirana'],
+        faqs: [
+            {
+                q: 'Which is the best free billing software for a Kirana store in India?',
+                a: 'BillGST is built specifically for Indian Kirana stores with Voice AI billing ("2 kg aata, 1 oil"), mobile camera barcode scanning, expiry alerts, and WhatsApp udhaar reminders — free on both Android & PC.'
+            },
+            {
+                q: 'Can I print 3-inch thermal bills from my Kirana shop mobile?',
+                a: 'Yes! BillGST supports 3-inch thermal printers as well as A4/A5 PDFs that can be sent directly to customers on WhatsApp.'
+            }
+        ],
+        content: `
+# Best Free Kirana Store Billing Software & Voice Bill App (2026)
+
+Ek **Kirana ya General Store** chalane me sabse badi dikkat hoti hai rush hour me jaldi bill banana, expire hone wale packets track karna, aur customers ka udhaar hisaab rakhna. **BillGST** aapko ye sab 100% free deta hai.
+
+## Kirana Dukaan ke Liye BillGST Kyun Best Hai?
+
+- **🎙️ Bol Kar Bill Banayein (Voice Billing):** Rush time par keyboard par type karne ki zaroorat nahi — sirf bolein *"2 Maggi, 1 Tata Salt, 5 kg Aata"* aur bill ready. [Try Voice Billing →](/voice-billing)
+- **📸 Camera Barcode & Photo Stock:** Mobile camera se item scan karein ya photo kheench kar turant stock update karein.
+- **⏰ Expiry & Low-Stock Alert:** Doodh, biscuit, oil ya packaged food khatam hone ya expire hone se pehle alert milega.
+- **📲 WhatsApp Udhaar Khata + Previous Balance on Bill:** Customer ke naye bill PDF par uska pichla baaki hisaab bhi auto-print hota hai.
+
+## Try Our Free Online Tools Right Now
+- [Free Online GST Calculator →](/gst-calculator)
+- [Free Instant Invoice PDF Generator (No Login) →](/free-invoice-generator)
+- [Compare BillGST vs Vyapar →](/vyapar-alternative)
+        `
+    },
+    {
+        slug: 'medical-store-pharmacy-billing-software-free-expiry-alert',
+        title: 'Free Medical Store & Pharmacy Billing Software with Expiry Alert (2026)',
+        description: 'Best free medical store & chemist billing software in India. Track medicine expiry dates, batch stock, GST bills & patient WhatsApp PDFs on Mobile & PC.',
+        date: 'December 7, 2026',
+        author: 'BillGST Team',
+        category: 'Business Guides',
+        image: '/logo.png',
+        keywords: ['medical store billing software free', 'pharmacy billing app india', 'medicine expiry alert software free', 'chemist gst billing app'],
+        faqs: [
+            {
+                q: 'Does BillGST track medicine expiry dates for free?',
+                a: 'Yes! BillGST includes built-in expiry tracking and low-stock notifications so medical stores never lose money on expired medicines.'
+            },
+            {
+                q: 'Can medical stores generate GST returns (GSTR-1 / GSTR-3B)?',
+                a: 'Yes! Every pharmacy GST bill created in BillGST automatically prepares your GSTR-1, GSTR-3B, and GSTR-4 reports.'
+            }
+        ],
+        content: `
+# Free Medical Store & Pharmacy Billing Software (With Expiry Alert)
+
+Har **Medical Store, Chemist aur Pharmacy** ke liye expiry dates aur GST slab (5%, 12%, 18%) manage karna bahut zaroori hai. Mehenge desktop software ki jagah aap **BillGST** use karke mobile aur PC dono se pharmacy billing free me kar sakte hain.
+
+## Chemist & Pharmacy Owners ke Top Features
+
+| Feature | Benefit for Medical Store | Cost |
+| :--- | :--- | :--- |
+| **Expiry Date Alerts** | Near-expiry medicines ko time par sell ya return karein | Free |
+| **Auto GST Breakup** | 5%, 12%, 18% GST auto CGST/SGST calculation | Free |
+| **Photo → Stock Add** | Medicine box/strip ki photo se stock add karein | Free |
+| **WhatsApp Bill PDF** | Patients ko seedhe WhatsApp par digital bill bhejein | Free |
+| **GSTR-1 & 3B Reports** | CA ko bhejne ke liye 1-click GST report | Free |
+
+[**Free Invoice Generator Test Karein →**](/free-invoice-generator) · [**BillGST Free Account Banayein →**](/register)
+        `
+    },
+    {
+        slug: 'free-gst-invoice-format-pdf-excel-online-generator',
+        title: 'Free GST Invoice Format in PDF, Excel & Word — Instant Bill Maker (2026)',
+        description: 'Download clean GST tax invoice format PDF or create & customize your own GST bill online in 30 seconds without login or watermark using BillGST.',
+        date: 'December 7, 2026',
+        author: 'BillGST Tax Experts',
+        category: 'GST Update',
+        image: '/logo.png',
+        keywords: ['gst invoice format pdf', 'free gst invoice generator', 'gst bill format excel download', 'tax invoice maker online free'],
+        faqs: [
+            {
+                q: 'What fields are mandatory on a valid GST Tax Invoice in India?',
+                a: 'A valid GST invoice must include Seller Business Name & GSTIN, Unique Invoice Number, Invoice Date, Customer Name & State/GSTIN, HSN/SAC codes, Taxable Value, CGST/SGST or IGST breakdown, and Grand Total.'
+            },
+            {
+                q: 'Can I generate a GST Invoice PDF without Excel formulas?',
+                a: 'Yes! Use our Free Online GST Invoice Generator to auto-calculate CGST, SGST, and Total and download a print-ready PDF in seconds.'
+            }
+        ],
+        content: `
+# Free GST Invoice Format in PDF, Excel & Online Maker (2026)
+
+Agar aap abhi bhi **Excel ya Word** me manual formulas laga kar GST bill bana rahe hain, to calculation mistakes aur formatting issues aam baat hai. Isse behtar hai ki aap free online tool ya BillGST app use karein.
+
+## Valid GST Tax Invoice Me Kya Hona Chahiye?
+
+1. **Seller Details:** Business Name, Address, Phone aur 15-digit **GSTIN**
+2. **Invoice Metadata:** Serial Invoice Number (**INV-001**) aur Date
+3. **Buyer / Customer Details:** Party Name, Address, State & GSTIN (B2B ke liye)
+4. **Product Details:** Item Name, HSN Code, Qty, Rate, Discount
+5. **Tax Split:** Same state ke liye **CGST + SGST**, aur dusre state ke liye **IGST**
+
+## 30 Second Me PDF Bill Banayein (Bina Login)
+
+- [**Try Free GST Invoice Generator Online →**](/free-invoice-generator)
+- [**Calculate GST Tax Quickly →**](/gst-calculator)
+- [**Download Full App on Play Store →**](https://play.google.com/store/apps/details?id=in.billgst.app)
+        `
+    },
+    {
+        slug: 'how-to-calculate-gst-inclusive-exclusive-formula-india',
+        title: 'GST Kaise Nikalte Hain? Inclusive & Exclusive Formula + Free Calculator (2026)',
+        description: 'Learn how to calculate GST in India with easy Hindi/English examples for 5%, 12%, 18% and 28% GST slabs, plus free online GST calculator.',
+        date: 'December 7, 2026',
+        author: 'BillGST Tax Experts',
+        category: 'GST Update',
+        image: '/logo.png',
+        keywords: ['gst kaise nikalte hain', 'gst calculation formula india', 'gst inclusive formula', 'online gst calculator india'],
+        faqs: [
+            {
+                q: '₹1,000 par 18% GST kitna hota hai?',
+                a: 'Exclusive GST par ₹1,000 × 18% = ₹180 GST (₹90 CGST + ₹90 SGST), aur Total Bill ₹1,180 banta hai. Inclusive GST par ₹1,000 ÷ 1.18 = ₹847.46 base price aur ₹152.54 GST hota hai.'
+            }
+        ],
+        content: `
+# GST Kaise Nikalte Hain? Simple Formula & Examples (2026)
+
+Har dukandar aur accountant ko roz **GST Exclusive (+ GST)** aur **GST Inclusive (Total me GST shamil)** calculate karna padta hai. Neeche sabse aasan formula diya gaya hai:
+
+## 1. GST Exclusive Formula (Original Price par GST jodne ke liye)
+- **GST Amount** = **(Net Price × GST Rate) ÷ 100**
+- **Total Price** = **Net Price + GST Amount**
+- *Example (₹1,000 par 18% GST):* GST = **₹180** (**₹90 CGST + ₹90 SGST**) → Total = **₹1,180**
+
+## 2. GST Inclusive Formula (Bill Amount se GST alag karne ke liye)
+- **Original Base Amount** = **Total Amount ÷ (1 + GST Rate ÷ 100)**
+- **GST Amount** = **Total Amount - Base Amount**
+- *Example (₹1,180 me 18% GST shamil hai):* Base = **1180 ÷ 1.18 = ₹1,000**, GST = **₹180**
+
+## Haath Se Calculate Karne Ki Zaroorat Nahi!
+- [**Use Free Online GST Calculator Now →**](/gst-calculator)
+- [**Create Auto-Tax GST Bills Free →**](/free-invoice-generator)
+        `
     }
 ];

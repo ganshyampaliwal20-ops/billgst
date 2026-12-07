@@ -144,7 +144,19 @@ export default async function BlogPostPage({ params }: Props) {
     }
 
     const readMins = Math.max(2, Math.round((post.content || '').trim().split(/\s+/).length / 180));
-    const relatedPosts = blogPosts.filter((p) => p.slug !== post.slug).slice(-3).reverse();
+    const sameCategory = blogPosts.filter((p) => p.slug !== post.slug && p.category === post.category).slice(-3).reverse();
+    const fallbackRelated = blogPosts.filter((p) => p.slug !== post.slug && !sameCategory.some((s) => s.slug === p.slug)).slice(-3).reverse();
+    const relatedPosts = [...sameCategory, ...fallbackRelated].slice(0, 3);
+
+    const breadcrumbSchema = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://billgst.in" },
+            { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://billgst.in/blog" },
+            { "@type": "ListItem", "position": 3, "name": post.title, "item": `https://billgst.in/blog/${post.slug}` }
+        ]
+    };
 
     const articleSchema = {
         "@context": "https://schema.org",
@@ -187,6 +199,10 @@ export default async function BlogPostPage({ params }: Props) {
 
     return (
         <main className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+            />
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
@@ -270,8 +286,29 @@ export default async function BlogPostPage({ params }: Props) {
                         </section>
                     )}
 
+                    {/* Free Tools Internal Links Strip */}
+                    <div className="mt-8 pt-6 border-t border-slate-200">
+                        <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
+                            Free BillGST Business Tools
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-bold">
+                            <Link href="/gst-calculator" className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-400 text-indigo-700 text-center">
+                                🧮 GST Calculator
+                            </Link>
+                            <Link href="/free-invoice-generator" className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-400 text-indigo-700 text-center">
+                                🧾 Free Bill Maker
+                            </Link>
+                            <Link href="/voice-billing" className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-400 text-indigo-700 text-center">
+                                🎙️ Voice Billing AI
+                            </Link>
+                            <Link href="/vyapar-alternative" className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-400 text-indigo-700 text-center">
+                                ⚡ Vyapar Alternative
+                            </Link>
+                        </div>
+                    </div>
+
                     {/* High-Converting Dark CTA Card */}
-                    <div className="mt-10 p-6 sm:p-8 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-2xl text-center text-white shadow-lg">
+                    <div className="mt-8 p-6 sm:p-8 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-2xl text-center text-white shadow-lg">
                         <h3 className="text-xl sm:text-2xl font-black mb-2.5 leading-snug">
                             Start Free GST &amp; Voice Billing in 60 Seconds
                         </h3>
@@ -285,6 +322,14 @@ export default async function BlogPostPage({ params }: Props) {
                             >
                                 Create Free Account <FaArrowRight size={12} />
                             </Link>
+                            <a
+                                href="https://play.google.com/store/apps/details?id=in.billgst.app"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 bg-emerald-600 text-white font-bold text-sm rounded-xl hover:bg-emerald-500 transition shadow-lg"
+                            >
+                                Download Play Store App
+                            </a>
                             <Link
                                 href="/voice-billing"
                                 className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 bg-white/10 text-white font-bold text-sm rounded-xl hover:bg-white/20 transition border border-white/20"

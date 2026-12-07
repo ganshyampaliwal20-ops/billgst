@@ -26,6 +26,7 @@ const UpgradeModal = dynamic(() => import('@/app/components/UpgradeModal'), { ss
 const DemoNLPAssistant = dynamic(() => import('./DemoNLPAssistant'), { ssr: false });
 const AICopilotLiveHUD = dynamic(() => import('./AICopilotLiveHUD'), { ssr: false });
 const PushNotificationSetup = dynamic(() => import('@/app/components/PushNotificationSetup'), { ssr: false });
+const PlayStoreReviewPrompt = dynamic(() => import('@/app/components/PlayStoreReviewPrompt'), { ssr: false });
 import WorkspaceSwitcher from '@/app/components/WorkspaceSwitcher';
 import { FaBolt } from 'react-icons/fa';
 
@@ -561,6 +562,7 @@ export default function DashboardLayout({
             )}
             {/* <VoiceAssistant isOpen={isVoiceAssistantOpen} onClose={() => setIsVoiceAssistantOpen(false)} /> */}
             <PushNotificationSetup />
+            <PlayStoreReviewPrompt />
         </div>
     );
 }

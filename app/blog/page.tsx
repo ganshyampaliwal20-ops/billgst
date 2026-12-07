@@ -127,6 +127,20 @@ export default function BlogPage() {
                     <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
                         Easy Hindi &amp; English guides on Free GST Billing, AI Voice Invoicing, Stock Alerts, and Business Savings.
                     </p>
+                    <div className="flex flex-wrap items-center justify-center gap-2 mt-5">
+                        <Link href="/gst-calculator" className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-xs font-extrabold text-indigo-700 shadow-sm transition">
+                            🧮 Free GST Calculator
+                        </Link>
+                        <Link href="/free-invoice-generator" className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-xs font-extrabold text-indigo-700 shadow-sm transition">
+                            🧾 Free Bill Maker
+                        </Link>
+                        <Link href="/voice-billing" className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-xs font-extrabold text-emerald-700 shadow-sm transition">
+                            🎙️ Voice Billing AI
+                        </Link>
+                        <Link href="/vyapar-alternative" className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-xs font-extrabold text-slate-700 shadow-sm transition">
+                            ⚡ Vyapar Alternative
+                        </Link>
+                    </div>
                 </div>
 
                 {/* Featured Spotlight Card */}
