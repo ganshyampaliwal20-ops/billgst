@@ -800,18 +800,20 @@ export default function LandingPage() {
       </section>
 
       <section id="faq">
-        <div className="wrap center"><div className="eyebrow">{t("e7", "FAQ")}</div><h2>{t("q_title", "आम सवाल")}</h2></div>
-        <div className="faq">
-          <details open><summary>{t("q1", "क्या BillGST सच में मुफ्त है?")}</summary><p>{t("a1f", "मुख्य बिलिंग, स्टॉक और हाजिरी फीचर्स इस्तेमाल करने के लिए हमेशा मुफ्त हैं। कुछ एडवांस्ड AI फीचर्स (जैसे वॉइस बिलिंग, फोटो स्टॉक अपडेट) आगे चलकर सीमित/प्रीमियम हो सकते हैं।")}</p></details>
-          <details><summary>{t("q2", "मैं कौन से जीएसटी रिटर्न बना सकता हूँ?")}</summary><p>{t("a2f", "GSTR-1, GSTR-3B और GSTR-4 — डाउनलोड करके पोर्टल पर अपलोड करें या CA को भेजें।")}</p></details>
-          <details><summary>{t("q3", "कैमरा स्टॉक अपडेट कैसे काम करता है?")}</summary><p>{t("a3f", "सामान या बारकोड की फोटो लें, AI उसे पहचान कर स्टॉक अपडेट कर देगा।")}</p></details>
-          <details><summary>{t("q4", "क्या मैं व्हाट्सएप पर बिल भेज सकता हूँ?")}</summary><p>{t("a4f", "हाँ, हर बिल सीधे ग्राहक के व्हाट्सएप पर पीडीएफ के रूप में भेजा जा सकता है।")}</p></details>
-          <details><summary>{t("q5", "मैं किस तरह के बिल बना सकता हूँ?")}</summary><p>{t("a5f", "टैक्स इनवॉइस, प्रोफार्मा, क्रेडिट नोट, डिलीवरी चालान — सभी उपलब्ध हैं।")}</p></details>
-          <details><summary>{t("q6", "मेरा डेटा कितना सुरक्षित है?")}</summary><p>{t("a6f", "सारा डेटा AES-256 के साथ एन्क्रिप्टेड है — सिर्फ आप ही अपना डेटा देख सकते हैं।")}</p></details>
+        <div className="wrap">
+          <div className="center"><div className="eyebrow">{t("e7", "FAQ")}</div><h2>{t("q_title", "आम सवाल")}</h2></div>
+          <div className="faq">
+            <details open><summary>{t("q1", "क्या BillGST सच में मुफ्त है?")}</summary><p>{t("a1f", "मुख्य बिलिंग, स्टॉक और हाजिरी फीचर्स इस्तेमाल करने के लिए हमेशा मुफ्त हैं। कुछ एडवांस्ड AI फीचर्स (जैसे वॉइस बिलिंग, फोटो स्टॉक अपडेट) आगे चलकर सीमित/प्रीमियम हो सकते हैं।")}</p></details>
+            <details><summary>{t("q2", "मैं कौन से जीएसटी रिटर्न बना सकता हूँ?")}</summary><p>{t("a2f", "GSTR-1, GSTR-3B और GSTR-4 — डाउनलोड करके पोर्टल पर अपलोड करें या CA को भेजें।")}</p></details>
+            <details><summary>{t("q3", "कैमरा स्टॉक अपडेट कैसे काम करता है?")}</summary><p>{t("a3f", "सामान या बारकोड की फोटो लें, AI उसे पहचान कर स्टॉक अपडेट कर देगा।")}</p></details>
+            <details><summary>{t("q4", "क्या मैं व्हाट्सएप पर बिल भेज सकता हूँ?")}</summary><p>{t("a4f", "हाँ, हर बिल सीधे ग्राहक के व्हाट्सएप पर पीडीएफ के रूप में भेजा जा सकता है।")}</p></details>
+            <details><summary>{t("q5", "मैं किस तरह के बिल बना सकता हूँ?")}</summary><p>{t("a5f", "टैक्स इनवॉइस, प्रोफार्मा, क्रेडिट नोट, डिलीवरी चालान — सभी उपलब्ध हैं।")}</p></details>
+            <details><summary>{t("q6", "मेरा डेटा कितना सुरक्षित है?")}</summary><p>{t("a6f", "सारा डेटा AES-256 के साथ एन्क्रिप्टेड है — सिर्फ आप ही अपना डेटा देख सकते हैं।")}</p></details>
+          </div>
         </div>
       </section>
 
-      <section><div className="wrap"><div className="cta-final"><h2>{t("cf1", "आज ही अपनी दुकान को डिजिटल बनाएं")}</h2><p>{t("cf2", "मुफ्त अकाउंट, 60 सेकंड में तैयार। कोई क्रेडिट कार्ड नहीं चाहिए।")}</p><button className="btn btn-solid btn-lg" onClick={() => scrollToAuth('register')}>{t("cta_main", "मुफ्त रजिस्टर करें →")}</button></div></div></section>
+      <section className="cta-band"><div className="wrap"><div className="cta-final"><h2>{t("cf1", "आज ही अपनी दुकान को डिजिटल बनाएं")}</h2><p>{t("cf2", "मुफ्त अकाउंट, 60 सेकंड में तैयार। कोई क्रेडिट कार्ड नहीं चाहिए।")}</p><button className="btn btn-solid btn-lg" onClick={() => scrollToAuth('register')}>{t("cta_main", "मुफ्त रजिस्टर करें →")}</button></div></div></section>
 
       <footer>
         <div className="wrap">

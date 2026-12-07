@@ -104,15 +104,17 @@ html {scroll-padding-top:78px; scroll-behavior: smooth;}
 #landing-page input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);font-family:inherit;font-size:.92rem;margin-bottom:15px;box-sizing:border-box;}
 #landing-page .panel{display:none;} #landing-page .panel.active{display:block;}
 
-#landing-page .faq{max-width:680px;margin:0 auto;}
-#landing-page details{border-bottom:1px solid var(--line);padding:16px 0;}
-#landing-page summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center;font-size:.95rem;}
+#landing-page #faq{padding-bottom:24px;}
+#landing-page .faq{max-width:720px;margin:26px auto 0;display:flex;flex-direction:column;gap:12px;}
+#landing-page details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;}
+#landing-page summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:.95rem;line-height:1.4;}
 #landing-page summary::-webkit-details-marker{display:none;}
-#landing-page summary::after{content:'+';font-size:1.3rem;color:var(--primary-2);}
+#landing-page summary::after{content:'+';font-size:1.3rem;color:var(--primary-2);flex-shrink:0;}
 #landing-page details[open] summary::after{content:'–';}
 #landing-page details p{color:var(--ink-soft);font-size:.88rem;line-height:1.65;margin:12px 0 0;}
 
-#landing-page .cta-final{background:linear-gradient(135deg,var(--primary),#7B4FF7);text-align:center;border-radius:24px;padding:50px 24px;margin:0 20px;}
+#landing-page .cta-band{padding:16px 0 42px;}
+#landing-page .cta-final{background:linear-gradient(135deg,var(--primary),#7B4FF7);text-align:center;border-radius:20px;padding:42px 24px;box-shadow:0 14px 36px rgba(79,95,247,.25);}
 #landing-page .cta-final h2{color:#fff;}
 #landing-page .cta-final p{color:#dfe1ff;margin-bottom:24px;}
 #landing-page .cta-final .btn-solid{background:#fff;color:var(--primary);}
