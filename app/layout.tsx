@@ -94,6 +94,12 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
+        <link rel="icon" href="/favicon.ico?v=4" sizes="48x48" type="image/x-icon" />
+        <link rel="icon" href="/icon-48.png?v=4" sizes="48x48" type="image/png" />
+        <link rel="icon" href="/icon-96.png?v=4" sizes="96x96" type="image/png" />
+        <link rel="icon" href="/icon.png?v=4" sizes="192x192" type="image/png" />
+        <link rel="shortcut icon" href="/favicon.ico?v=4" />
+        <link rel="apple-touch-icon" href="/apple-icon.png?v=4" sizes="180x180" />
         <link rel="preconnect" href="https://billgst.in" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://billgst.in" />
         <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
