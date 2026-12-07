@@ -144,6 +144,17 @@ export default function GstCalculatorPage() {
           </div>
         </div>
 
+        {/* Embed Widget for Backlinks (CA Sites & Bloggers) */}
+        <section className="mt-10 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+          <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-2">
+            Embed This Free GST Calculator on Your Website or Blog
+          </h2>
+          <p className="text-slate-600 text-xs sm:text-sm mb-3">
+            Running a CA, tax, or business website? Copy and paste this HTML code to embed our free live GST calculator widget for your visitors:
+          </p>
+          <pre className="bg-slate-900 text-emerald-300 text-xs p-4 rounded-2xl overflow-x-auto select-all">{`<iframe src="https://billgst.in/embed/gst-calculator" width="100%" height="580" style="border:0;border-radius:16px;" loading="lazy" title="Free GST Calculator"></iframe>\n<p style="font-size:12px;">Powered by <a href="https://billgst.in/gst-calculator" target="_blank" rel="noopener">BillGST Free GST Billing Software</a></p>`}</pre>
+        </section>
+
         {/* FAQs */}
         <section className="mt-10 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-4">Frequently Asked Questions</h2>
