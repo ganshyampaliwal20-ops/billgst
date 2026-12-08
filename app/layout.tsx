@@ -94,6 +94,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head>
+        <meta name="trustpilot-one-time-domain-verification-id" content="ca7292c9-278c-4db5-84ff-5d94cf8a7e99" />
         <link rel="icon" href="/favicon.ico?v=4" sizes="48x48" type="image/x-icon" />
         <link rel="icon" href="/icon-48.png?v=4" sizes="48x48" type="image/png" />
         <link rel="icon" href="/icon-96.png?v=4" sizes="96x96" type="image/png" />
