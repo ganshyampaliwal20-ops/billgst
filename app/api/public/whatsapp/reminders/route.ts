@@ -81,8 +81,8 @@ export async function GET(request: Request) {
                     ml: 'പ്രിയ {customer_name},\nനിങ്ങളുടെ *₹{amount}* പേയ്‌മെന്റ് *{business_name}* ൽ ബാക്കിയുണ്ട് (pending).\n\nനിങ്ങൾ ഇതിനകം പേയ്‌മെന്റ് നൽകിയിട്ടുണ്ടെങ്കിൽ, ദയവായി ഈ സന്ദേശം അവഗണിക്കുക.\n\nനന്ദി,\n{business_name}'
                 };
                 
-                let rawMsg = templates[userLang] || templates['en'];
-                let message = rawMsg
+                const rawMsg = templates[userLang] || templates['en'];
+                const message = rawMsg
                     .replace('{customer_name}', inv.customer_name)
                     .replace('{amount}', formattedAmount)
                     .replace('{business_name}', user.business_name || 'Business')

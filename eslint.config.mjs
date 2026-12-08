@@ -13,6 +13,12 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-unused-expressions": "off"
     }
   },
+  {
+    files: ["whatsapp-bot.js"],
+    rules: {
+      "react-hooks/rules-of-hooks": "off"
+    }
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
@@ -22,7 +28,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "tmp_*",
     "temp_*",
-    "*.log"
+    "*.log",
+    "original_from_transcript.tsx",
+    "phase1_final.tsx",
+    "scratch/**"
   ]),
 ]);
 

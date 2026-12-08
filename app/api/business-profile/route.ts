@@ -30,12 +30,13 @@ export async function GET() {
                    auto_reminders_enabled, reminder_frequency, reminder_time,
                    whatsapp_bot_enabled, whatsapp_sender_number, whatsapp_api_key, whatsapp_api_url,
                    business_terms_and_conditions, store_banner, business_modules,
-                   expense_delete_pin, nic_username, nic_password, created_at
+                   expense_delete_pin, nic_username, nic_password, language, play_store_reviewed, created_at
             FROM users WHERE id = $1`;
 
         try {
             const result = await client.query(fetchQuery, [userId]);
             let dbRow = result.rows[0];
+            const selfPlayStoreReviewed = Boolean(dbRow?.play_store_reviewed);
 
             // If the user's profile is empty/default, try to find if they are a staff member of an owner
             if (dbRow && (!dbRow.business_name || dbRow.business_name === 'My Business' || !dbRow.business_logo)) {
@@ -57,7 +58,10 @@ export async function GET() {
                 return NextResponse.json({ error: 'User not found' }, { status: 404 });
             }
 
-            const normalizedProfile = normalizeProfile(dbRow, userId);
+            const normalizedProfile = normalizeProfile(
+                { ...dbRow, play_store_reviewed: selfPlayStoreReviewed },
+                userId
+            );
 
             client.release();
             return NextResponse.json(normalizedProfile);
@@ -306,6 +310,7 @@ function normalizeProfile(dbRow: any, userId: string) {
         pdf_size: dbRow.invoice_pdf_size || 'A4',
         has_expense_pin: !!dbRow.expense_delete_pin,
         language: dbRow.language || 'en',
+        play_store_reviewed: Boolean(dbRow.play_store_reviewed),
         nic_username: dbRow.nic_username || '',
         nic_password: dbRow.nic_password || '',
         id: userId
@@ -348,7 +353,8 @@ async function runMigration(client: any) {
         ADD COLUMN IF NOT EXISTS invoice_pdf_size VARCHAR(20) DEFAULT 'A4',
         ADD COLUMN IF NOT EXISTS expense_delete_pin VARCHAR(4),
         ADD COLUMN IF NOT EXISTS nic_username VARCHAR(100),
-        ADD COLUMN IF NOT EXISTS nic_password VARCHAR(255);
+        ADD COLUMN IF NOT EXISTS nic_password VARCHAR(255),
+        ADD COLUMN IF NOT EXISTS play_store_reviewed BOOLEAN DEFAULT FALSE;
     `);
 }
 

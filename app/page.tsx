@@ -1,7 +1,8 @@
 // Updated Landing Page - Force Rebuild
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useSession, signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
@@ -385,7 +386,7 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
 };
 
 export default function LandingPage() {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const router = useRouter();
 
   // UI States
@@ -486,7 +487,7 @@ export default function LandingPage() {
       } else {
         toast.error(data.error || 'Failed to send OTP');
       }
-    } catch (error) {
+    } catch {
       toast.error('Something went wrong');
     } finally {
       setIsLoading(false);
@@ -516,7 +517,7 @@ export default function LandingPage() {
         toast.success('Welcome back!');
         router.push('/dashboard');
       }
-    } catch (error) {
+    } catch {
       toast.error('Something went wrong');
     } finally {
       setIsLoading(false);
@@ -564,7 +565,7 @@ export default function LandingPage() {
       } else {
         toast.error(data.error || 'Registration failed');
       }
-    } catch (error) {
+    } catch {
       toast.error('Registration failed. Try again.');
     } finally {
       setIsLoading(false);
@@ -583,9 +584,9 @@ export default function LandingPage() {
           <div className="brand"><img src="/logo.png" alt="BillGST Logo" style={{ height: '42px', width: 'auto', objectFit: 'contain' }} /><span className="brand-name">BillGST</span></div>
           <div className="nav-links">
             <a href="#features">{t("nl1", "फीचर्स")}</a>
-            <a href="/voice-billing">Voice Billing</a>
+            <Link href="/voice-billing">Voice Billing</Link>
             <a href="#gst">{t("nl2", "जीएसटी रिटर्न")}</a>
-            <a href="/blog">Blog</a>
+            <Link href="/blog">Blog</Link>
             <a href="#faq">{t("nl4", "FAQ")}</a>
           </div>
           <div className="nav-actions">
@@ -819,8 +820,8 @@ export default function LandingPage() {
         <div className="wrap">
           <div className="foot-grid">
             <div><div className="brand" style={{ marginBottom: '10px' }}><img src="/logo-full.jpg?v=2" alt="BillGST Logo" style={{ height: '54px', width: 'auto', objectFit: 'contain' }} /></div><p style={{ color: 'var(--ink-soft)', fontSize: '.86rem', lineHeight: 1.6 }}>{t("fdesc", "भारत के दुकानदारों के लिए बना स्मार्ट बिलिंग और इन्वेंट्री सॉफ्टवेयर। हिंदी और अंग्रेज़ी दोनों उपलब्ध।")}</p><a href="https://wa.me/917498571873" style={{ color: 'var(--accent)' }}>WhatsApp: +91 74985 71873</a></div>
-            <div><h4>{t("fp", "प्रोडक्ट")}</h4><a href="#features">{t("nl1", "फीचर्स")}</a><a href="/free-gst-billing-software">Free GST Billing Software</a><a href="/voice-billing">{t("fvai", "वॉइस बिलिंग एआई")}</a><a href="/vyapar-alternative">Vyapar Alternative Free</a></div>
-            <div><h4>{t("fc", "कंपनी")}</h4><a href="/blog">Blog &amp; GST Guides</a><a href="/about">{t("fabout", "हमारे बारे में")}</a><a href="https://wa.me/917498571873">{t("fcontact", "संपर्क करें")}</a><a href="/privacy">{t("fpriv", "प्राइवेसी पॉलिसी")}</a></div>
+            <div><h4>{t("fp", "प्रोडक्ट")}</h4><a href="#features">{t("nl1", "फीचर्स")}</a><Link href="/free-gst-billing-software">Free GST Billing Software</Link><Link href="/voice-billing">{t("fvai", "वॉइस बिलिंग एआई")}</Link><Link href="/vyapar-alternative">Vyapar Alternative Free</Link></div>
+            <div><h4>{t("fc", "कंपनी")}</h4><Link href="/blog">Blog &amp; GST Guides</Link><Link href="/about">{t("fabout", "हमारे बारे में")}</Link><a href="https://wa.me/917498571873">{t("fcontact", "संपर्क करें")}</a><Link href="/privacy">{t("fpriv", "प्राइवेसी पॉलिसी")}</Link></div>
           </div>
           <div className="foot-bottom"><span>© 2026 Ayana Enterprises</span><span>{t("fmade", "Made in 🇮🇳 India")}</span></div>
         </div>
