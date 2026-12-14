@@ -208,6 +208,8 @@ export default function BusinessExpensesPage({
     const [hideZeroBalance, setHideZeroBalance] = useState(false);
     const [entryCategory, setEntryCategory] = useState('General');
     const [hideAlerts, setHideAlerts] = useState(false);
+    const [showAllPendingAlerts, setShowAllPendingAlerts] = useState(false);
+    const [showAllBottomAlerts, setShowAllBottomAlerts] = useState(false);
     const [canShowAlertsToday, setCanShowAlertsToday] = useState(false);
     const evaluatedAlertKeyRef = useRef<string | null>(null);
     const [isBulkMode, setIsBulkMode] = useState(false);
@@ -2041,9 +2043,9 @@ export default function BusinessExpensesPage({
         setExpandedTxns(prev => ({ ...prev, [id]: !prev[id] }));
     };
 
-    const renderPendingAlertCards = (onAfterSelect?: () => void) => (
+    const renderPendingAlertCards = (onAfterSelect?: () => void, showAll = false) => (
         <div className="alerts-scroll">
-            {criticalDues.slice(0, 3).map((c: any) => (
+            {(showAll ? criticalDues : criticalDues.slice(0, 3)).map((c: any) => (
                 <div
                     key={c.id}
                     className="alert-card-mini"
@@ -2069,6 +2071,30 @@ export default function BusinessExpensesPage({
                     </button>
                 </div>
             ))}
+        </div>
+    );
+
+    const renderDetailSearchBox = () => (
+        <div className="px-4 py-2 bg-white border-b border-slate-100">
+            <div className="search-box" style={{ margin: 0, background: 'var(--bg)' }}>
+                <span style={{ fontSize: '15px', color: 'var(--text3)' }}>🔍</span>
+                <input
+                    type="text"
+                    placeholder={settings?.language === 'en' ? 'Search entry by note, category or amount...' : 'Entry note, category ya ₹amount se search karo...'}
+                    value={detailSearchQuery}
+                    onChange={(e) => setDetailSearchQuery(e.target.value)}
+                />
+                {detailSearchQuery && (
+                    <button
+                        type="button"
+                        onClick={() => setDetailSearchQuery('')}
+                        style={{ background: 'none', border: 'none', color: 'var(--text3)', fontSize: '15px', cursor: 'pointer', padding: '0 4px' }}
+                        aria-label="Clear entry search"
+                    >
+                        ✕
+                    </button>
+                )}
+            </div>
         </div>
     );
 
@@ -2406,7 +2432,18 @@ export default function BusinessExpensesPage({
                         <div className="alerts-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <span>🚨 {criticalDues.length} {t.pendingPayments || 'Pending Payments'}</span>
                         </div>
-                        {renderPendingAlertCards()}
+                        {renderPendingAlertCards(undefined, showAllBottomAlerts)}
+                        {criticalDues.length > 3 && (
+                            <button
+                                type="button"
+                                onClick={() => setShowAllBottomAlerts((prev) => !prev)}
+                                className="mt-2.5 w-full py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors"
+                            >
+                                {showAllBottomAlerts
+                                    ? (settings?.language === 'en' ? 'Show Less' : 'Kam Dekhein')
+                                    : (settings?.language === 'en' ? `View All (${criticalDues.length})` : `Aur Dekhein (${criticalDues.length})`)}
+                            </button>
+                        )}
                     </div>
                 )}
 
@@ -2432,10 +2469,21 @@ export default function BusinessExpensesPage({
                                     ✕
                                 </button>
                             </div>
-                            <div className="p-3.5 max-h-[65vh] overflow-y-auto">
-                                {renderPendingAlertCards(() => setHideAlerts(true))}
+                            <div className="p-3.5 max-h-[60vh] overflow-y-auto">
+                                {renderPendingAlertCards(() => setHideAlerts(true), showAllPendingAlerts)}
                             </div>
-                            <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+                            <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                                {criticalDues.length > 3 ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowAllPendingAlerts((prev) => !prev)}
+                                        className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
+                                    >
+                                        {showAllPendingAlerts
+                                            ? (settings?.language === 'en' ? 'Show Less' : 'Kam Dekhein')
+                                            : (settings?.language === 'en' ? `View All (${criticalDues.length})` : `Aur Dekhein (${criticalDues.length})`)}
+                                    </button>
+                                ) : <span />}
                                 <button
                                     type="button"
                                     onClick={() => setHideAlerts(true)}
@@ -2486,34 +2534,37 @@ export default function BusinessExpensesPage({
                             </div>
                         </div>
                         {isDetailScrolled && !isAddEntryOpen && (
-                            <div className="px-4 py-2 bg-slate-50/95 backdrop-blur-md border-b border-slate-200 flex items-center justify-between gap-2 text-xs">
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="text-slate-600 font-semibold whitespace-nowrap">
-                                        {custStats.isNeg ? (t.advance || 'Advance') : (t.totalBalance || 'Total Balance')}:
-                                    </span>
-                                    <span className={`font-extrabold text-[13px] truncate ${custStats.isNeg ? 'text-emerald-600' : 'text-red-600'}`}>
-                                        ₹{new Intl.NumberFormat('en-IN').format(Math.abs(custStats.net))}
-                                    </span>
-                                </div>
-                                <div className="flex items-center gap-3 shrink-0">
-                                    <div className="flex items-center gap-1">
+                            <>
+                                <div className="px-4 py-2 bg-slate-50/95 backdrop-blur-md border-b border-slate-200 flex items-center justify-between gap-2 text-xs">
+                                    <div className="flex items-center gap-1.5 min-w-0">
                                         <span className="text-slate-600 font-semibold whitespace-nowrap">
-                                            {t.totalReceived || 'Total Received'}:
+                                            {custStats.isNeg ? (t.advance || 'Advance') : (t.totalBalance || 'Total Balance')}:
                                         </span>
-                                        <span className="font-extrabold text-[13px] text-emerald-600">
-                                            ₹{new Intl.NumberFormat('en-IN').format(Math.abs(custStats.credit))}
+                                        <span className={`font-extrabold text-[13px] truncate ${custStats.isNeg ? 'text-emerald-600' : 'text-red-600'}`}>
+                                            ₹{new Intl.NumberFormat('en-IN').format(Math.abs(custStats.net))}
                                         </span>
                                     </div>
-                                    <div className="hidden sm:flex items-center gap-1">
-                                        <span className="text-slate-600 font-semibold whitespace-nowrap">
-                                            {t.totalGiven || 'Total Given'}:
-                                        </span>
-                                        <span className="font-extrabold text-[13px] text-red-600">
-                                            ₹{new Intl.NumberFormat('en-IN').format(Math.abs(custStats.debit))}
-                                        </span>
+                                    <div className="flex items-center gap-3 shrink-0">
+                                        <div className="flex items-center gap-1">
+                                            <span className="text-slate-600 font-semibold whitespace-nowrap">
+                                                {t.totalReceived || 'Total Received'}:
+                                            </span>
+                                            <span className="font-extrabold text-[13px] text-emerald-600">
+                                                ₹{new Intl.NumberFormat('en-IN').format(Math.abs(custStats.credit))}
+                                            </span>
+                                        </div>
+                                        <div className="hidden sm:flex items-center gap-1">
+                                            <span className="text-slate-600 font-semibold whitespace-nowrap">
+                                                {t.totalGiven || 'Total Given'}:
+                                            </span>
+                                            <span className="font-extrabold text-[13px] text-red-600">
+                                                ₹{new Intl.NumberFormat('en-IN').format(Math.abs(custStats.debit))}
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
+                                {renderDetailSearchBox()}
+                            </>
                         )}
                     </div>
 
@@ -2601,27 +2652,11 @@ export default function BusinessExpensesPage({
                             ));
                         })()}
 
-                        <div className="px-4 pt-2 pb-1">
-                            <div className="search-box" style={{ margin: 0, background: 'var(--white)' }}>
-                                <span style={{ fontSize: '15px', color: 'var(--text3)' }}>🔍</span>
-                                <input
-                                    type="text"
-                                    placeholder={settings?.language === 'en' ? 'Search entry by note, category or amount...' : 'Entry note, category ya ₹amount se search karo...'}
-                                    value={detailSearchQuery}
-                                    onChange={(e) => setDetailSearchQuery(e.target.value)}
-                                />
-                                {detailSearchQuery && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setDetailSearchQuery('')}
-                                        style={{ background: 'none', border: 'none', color: 'var(--text3)', fontSize: '15px', cursor: 'pointer', padding: '0 4px' }}
-                                        aria-label="Clear entry search"
-                                    >
-                                        ✕
-                                    </button>
-                                )}
-                            </div>
-                        </div>
+                        {isDetailScrolled && !isAddEntryOpen ? (
+                            <div className="h-[54px]" aria-hidden="true" />
+                        ) : (
+                            renderDetailSearchBox()
+                        )}
 
                         <div className="filter-bar">
                             {[{ id: 'all', l: 'All' }, { id: 'debit', l: 'Given' }, { id: 'credit', l: 'Received' }, { id: 'advance', l: 'Advance' }].map(f => (
