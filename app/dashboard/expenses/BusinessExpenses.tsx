@@ -75,6 +75,29 @@ function formatDateShort(d: string) {
     const dt = new Date(d);
     return days[dt.getDay()] + ', ' + dt.getDate() + ' ' + months[dt.getMonth()];
 }
+function doesTxnMatchQuery(txn: any, rawQuery: string) {
+    const q = rawQuery.trim().toLowerCase();
+    if (!q) return true;
+    const normalizedAmtQ = q.replace(/[₹,\s]/g, '');
+    const note = String(txn?.note || '').toLowerCase();
+    const name = String(txn?.name || '').toLowerCase();
+    const category = String(txn?.category || '').toLowerCase();
+    const amtStr = String(txn?.amt ?? '').toLowerCase();
+    let dateStr = '';
+    if (txn?.date) {
+        const dt = new Date(txn.date);
+        if (!Number.isNaN(dt.getTime())) {
+            dateStr = formatDateShort(txn.date).toLowerCase();
+        }
+    }
+    return (
+        note.includes(q) ||
+        name.includes(q) ||
+        category.includes(q) ||
+        dateStr.includes(q) ||
+        (normalizedAmtQ.length > 0 && amtStr.includes(normalizedAmtQ))
+    );
+}
 function formatDateLong(d: string) {
     const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -131,6 +154,7 @@ export default function BusinessExpensesPage({
     const [curCid, setCurCid] = useState<number | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const debouncedSearchQuery = useDebounce(searchQuery, 300);
+    const [detailSearchQuery, setDetailSearchQuery] = useState('');
     const [recentSearches, setRecentSearches] = useState<Array<{ id?: number | string; name: string; ts: number }>>([]);
     const [isSearchFocused, setIsSearchFocused] = useState(false);
     const searchBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -927,8 +951,14 @@ export default function BusinessExpensesPage({
     }, [currentCust]);
 
     const displayList = useMemo(() => {
-        let list = (customers || [])
-            .filter(c => c.name.toLowerCase().includes(debouncedSearchQuery.toLowerCase()));
+        const q = debouncedSearchQuery.trim().toLowerCase();
+        let list = (customers || []).filter((c) => {
+            if (!q) return true;
+            if ((c.name || '').toLowerCase().includes(q)) return true;
+            if (String(c.phone || '').toLowerCase().includes(q)) return true;
+            if (String(c.type || '').toLowerCase().includes(q)) return true;
+            return Array.isArray(c.txns) && c.txns.some((t: any) => doesTxnMatchQuery(t, q));
+        });
 
         if (selectedReminder === 'overdue') {
             list = list.filter(c => {
@@ -986,10 +1016,20 @@ export default function BusinessExpensesPage({
     // Handlers
     const handleOpenDetail = (id: number) => {
         const openedCust = (customers || []).find((c: any) => String(c.id) === String(id));
-        if (openedCust?.name) {
-            recordRecentSearch({ id: openedCust.id, name: openedCust.name });
-        } else if (searchQuery.trim().length >= 2) {
-            recordRecentSearch({ name: searchQuery.trim() });
+        const activeQ = searchQuery.trim();
+        const nameMatchesQuery =
+            activeQ.length > 0 &&
+            (openedCust?.name || '').toLowerCase().includes(activeQ.toLowerCase());
+        if (activeQ.length >= 2 && openedCust && !nameMatchesQuery) {
+            recordRecentSearch({ name: activeQ });
+            setDetailSearchQuery(activeQ);
+        } else {
+            if (openedCust?.name) {
+                recordRecentSearch({ id: openedCust.id, name: openedCust.name });
+            } else if (activeQ.length >= 2) {
+                recordRecentSearch({ name: activeQ });
+            }
+            setDetailSearchQuery('');
         }
         setIsSearchFocused(false);
         setCurCid(id);
@@ -2141,7 +2181,7 @@ export default function BusinessExpensesPage({
                         <span style={{ fontSize: '16px', color: 'var(--text3)' }}>🔍</span>
                         <input
                             type="text"
-                            placeholder={t.searchCustomer || "Customer / Expense dhundho..."}
+                            placeholder={settings?.language === 'en' ? 'Search customer or entry...' : (t.searchCustomer ? `${t.searchCustomer} / Entry` : 'Customer ya entry search karo...')}
                             value={searchQuery}
                             onFocus={() => {
                                 if (searchBlurTimerRef.current) {
@@ -2311,6 +2351,9 @@ export default function BusinessExpensesPage({
                                     const sortedTxns = [...safeTxns].sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
                                     const lastTxn = sortedTxns[0];
                                     const lastDate = lastTxn ? formatDateShort(lastTxn.date) : '—';
+                                    const activeListQuery = debouncedSearchQuery.trim();
+                                    const matchedEntry = activeListQuery ? sortedTxns.find((t: any) => doesTxnMatchQuery(t, activeListQuery)) : null;
+                                    const matchedEntryLabel = matchedEntry ? (matchedEntry.note || matchedEntry.category || matchedEntry.name || '') : '';
                                     return (
                                         <div className="cust-item" key={c.id} onClick={() => isBulkMode ? toggleBulkSelect(c.id) : handleOpenDetail(c.id)} style={{ border: isBulkMode && bulkSelected.has(c.id) ? '2px solid #10b981' : '2px solid transparent', transition: 'all 0.2s' }}>
                                             <div className="cust-av" style={{ background: isBulkMode ? (bulkSelected.has(c.id) ? '#10b981' : '#e5e7eb') : (c.photo ? 'transparent' : getColor(c.name || 'Customer')) }}>
@@ -2327,6 +2370,13 @@ export default function BusinessExpensesPage({
                                                     <span className="cust-tag">{c.type || 'customer'}</span>
                                                     <span className="cust-date">{lastDate}</span>
                                                 </div>
+                                                {matchedEntry && (
+                                                    <div className="mt-1 inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-md bg-blue-50 border border-blue-100 text-[11px] font-semibold text-blue-700 truncate">
+                                                        <span>Entry:</span>
+                                                        <span>{fmt(Math.abs(matchedEntry.amt || 0))}</span>
+                                                        {matchedEntryLabel && <span className="truncate">• {matchedEntryLabel}</span>}
+                                                    </div>
+                                                )}
                                             </div>
                                             <div className="cust-right">
                                                 <div className="cust-amt" style={{ color: isNeg ? 'var(--green)' : 'var(--red)' }}>{fmtBal}</div>
@@ -2496,6 +2546,28 @@ export default function BusinessExpensesPage({
                             ));
                         })()}
 
+                        <div className="px-4 pt-2 pb-1">
+                            <div className="search-box" style={{ margin: 0, background: 'var(--white)' }}>
+                                <span style={{ fontSize: '15px', color: 'var(--text3)' }}>🔍</span>
+                                <input
+                                    type="text"
+                                    placeholder={settings?.language === 'en' ? 'Search entry by note, category or amount...' : 'Entry note, category ya ₹amount se search karo...'}
+                                    value={detailSearchQuery}
+                                    onChange={(e) => setDetailSearchQuery(e.target.value)}
+                                />
+                                {detailSearchQuery && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setDetailSearchQuery('')}
+                                        style={{ background: 'none', border: 'none', color: 'var(--text3)', fontSize: '15px', cursor: 'pointer', padding: '0 4px' }}
+                                        aria-label="Clear entry search"
+                                    >
+                                        ✕
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
                         <div className="filter-bar">
                             {[{ id: 'all', l: 'All' }, { id: 'debit', l: 'Given' }, { id: 'credit', l: 'Received' }, { id: 'advance', l: 'Advance' }].map(f => (
                                 <button key={f.id} className={`filter-chip ${currentFilter === f.id ? 'active' : ''}`} onClick={() => setCurrentFilter(f.id)}>{f.l}</button>
@@ -2518,6 +2590,9 @@ export default function BusinessExpensesPage({
 
                                 let txnsToRender = txnsWithBal;
                                 if (currentFilter !== 'all') txnsToRender = txnsToRender.filter((t: any) => t.type === currentFilter);
+                                if (detailSearchQuery.trim()) {
+                                    txnsToRender = txnsToRender.filter((t: any) => doesTxnMatchQuery(t, detailSearchQuery));
+                                }
 
                                 if (!txnsToRender.length) return <div className="empty-state"><div className="empty-ico">📋</div><div className="empty-title">Koi entry nahi</div><div className="empty-sub">Neeche se credit ya debit add karo</div></div>;
 
