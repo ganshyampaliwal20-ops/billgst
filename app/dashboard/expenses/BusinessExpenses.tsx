@@ -131,6 +131,9 @@ export default function BusinessExpensesPage({
     const [curCid, setCurCid] = useState<number | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const debouncedSearchQuery = useDebounce(searchQuery, 300);
+    const [recentSearches, setRecentSearches] = useState<Array<{ id?: number | string; name: string; ts: number }>>([]);
+    const [isSearchFocused, setIsSearchFocused] = useState(false);
+    const searchBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [currentFilter, setCurrentFilter] = useState('all');
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const [activeFilterTab, setActiveFilterTab] = useState('sort');
@@ -289,6 +292,87 @@ export default function BusinessExpensesPage({
             }
         } catch (e) { }
     }, []);
+
+    const recentStorageKey = `recent_hisaab_searches_${session?.user?.id || session?.user?.email || 'guest'}`;
+
+    useEffect(() => {
+        let active = true;
+        Promise.resolve().then(() => {
+            if (!active) return;
+            try {
+                const raw = localStorage.getItem(recentStorageKey);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        setRecentSearches(
+                            parsed
+                                .filter((item: any) => item && typeof item.name === 'string' && item.name.trim())
+                                .slice(0, 8)
+                        );
+                        return;
+                    }
+                }
+                setRecentSearches([]);
+            } catch {
+                setRecentSearches([]);
+            }
+        });
+        return () => {
+            active = false;
+        };
+    }, [recentStorageKey]);
+
+    const recordRecentSearch = (entry: { id?: number | string; name: string }) => {
+        const cleanName = (entry.name || '').trim();
+        if (!cleanName) return;
+        const normalized = cleanName.toLowerCase();
+        setRecentSearches((prev) => {
+            const next = [
+                { id: entry.id, name: cleanName, ts: Date.now() },
+                ...prev.filter((item) => {
+                    if (entry.id != null && item.id != null && String(item.id) === String(entry.id)) {
+                        return false;
+                    }
+                    return item.name.trim().toLowerCase() !== normalized;
+                }),
+            ].slice(0, 8);
+            try {
+                localStorage.setItem(recentStorageKey, JSON.stringify(next));
+            } catch { }
+            return next;
+        });
+    };
+
+    const removeRecentSearch = (name: string) => {
+        const normalized = name.trim().toLowerCase();
+        setRecentSearches((prev) => {
+            const next = prev.filter((item) => item.name.trim().toLowerCase() !== normalized);
+            try {
+                localStorage.setItem(recentStorageKey, JSON.stringify(next));
+            } catch { }
+            return next;
+        });
+    };
+
+    const clearRecentSearches = () => {
+        setRecentSearches([]);
+        try {
+            localStorage.removeItem(recentStorageKey);
+        } catch { }
+    };
+
+    const commitSearchHistory = (query: string) => {
+        const clean = query.trim();
+        if (clean.length < 2) return;
+        const lower = clean.toLowerCase();
+        const exactMatch = (customers || []).find((c: any) => (c.name || '').trim().toLowerCase() === lower);
+        const partialMatch = exactMatch || (customers || []).find((c: any) => (c.name || '').toLowerCase().includes(lower));
+        if (partialMatch?.name) {
+            recordRecentSearch({ id: partialMatch.id, name: partialMatch.name });
+        } else {
+            recordRecentSearch({ name: clean });
+        }
+    };
 
     useEffect(() => {
         // Removed DOM reflow hack that caused sluggish UI
@@ -809,13 +893,39 @@ export default function BusinessExpensesPage({
             });
         } else {
             // default and due_amount
-            list = list.sort((a, b) => (b.balance || 0) - (a.balance || 0));
+            if (selectedSort === 'default' && recentSearches.length > 0) {
+                const getRecentIndex = (cust: any) => {
+                    const custName = (cust.name || '').trim().toLowerCase();
+                    return recentSearches.findIndex((r) => {
+                        if (r.id != null && String(r.id) === String(cust.id)) return true;
+                        const q = r.name.trim().toLowerCase();
+                        return q.length > 0 && (custName === q || custName.includes(q));
+                    });
+                };
+                list = list.sort((a, b) => {
+                    const ra = getRecentIndex(a);
+                    const rb = getRecentIndex(b);
+                    if (ra !== -1 && rb !== -1 && ra !== rb) return ra - rb;
+                    if (ra !== -1 && rb === -1) return -1;
+                    if (ra === -1 && rb !== -1) return 1;
+                    return (b.balance || 0) - (a.balance || 0);
+                });
+            } else {
+                list = list.sort((a, b) => (b.balance || 0) - (a.balance || 0));
+            }
         }
         return list;
-    }, [customers, debouncedSearchQuery, selectedSort, selectedReminder]);
+    }, [customers, debouncedSearchQuery, selectedSort, selectedReminder, recentSearches]);
 
     // Handlers
     const handleOpenDetail = (id: number) => {
+        const openedCust = (customers || []).find((c: any) => String(c.id) === String(id));
+        if (openedCust?.name) {
+            recordRecentSearch({ id: openedCust.id, name: openedCust.name });
+        } else if (searchQuery.trim().length >= 2) {
+            recordRecentSearch({ name: searchQuery.trim() });
+        }
+        setIsSearchFocused(false);
         setCurCid(id);
         setCurrentFilter('all');
         setActiveScreen('detail');
@@ -1961,14 +2071,105 @@ export default function BusinessExpensesPage({
                 )}
 
                 <div className="search-row sticky top-[56px] md:top-[64px]" style={{ display: 'flex', gap: '8px', padding: '10px 16px', marginBottom: '16px', marginTop: '16px', zIndex: 50, backgroundColor: 'var(--bg)' }}>
-                    <div className="search-box" style={{ flex: 1, margin: 0 }}>
+                    <div className="search-box relative" style={{ flex: 1, margin: 0 }}>
                         <span style={{ fontSize: '16px', color: 'var(--text3)' }}>🔍</span>
                         <input
                             type="text"
                             placeholder={t.searchCustomer || "Customer / Expense dhundho..."}
                             value={searchQuery}
+                            onFocus={() => {
+                                if (searchBlurTimerRef.current) {
+                                    clearTimeout(searchBlurTimerRef.current);
+                                    searchBlurTimerRef.current = null;
+                                }
+                                setIsSearchFocused(true);
+                            }}
+                            onBlur={() => {
+                                if (searchBlurTimerRef.current) clearTimeout(searchBlurTimerRef.current);
+                                searchBlurTimerRef.current = setTimeout(() => {
+                                    commitSearchHistory(searchQuery);
+                                    setIsSearchFocused(false);
+                                }, 180);
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    commitSearchHistory(searchQuery);
+                                    setIsSearchFocused(false);
+                                }
+                            }}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
+                        {isSearchFocused && (() => {
+                            const q = searchQuery.trim().toLowerCase();
+                            const visibleRecent = q
+                                ? recentSearches.filter((r) => r.name.toLowerCase().includes(q))
+                                : recentSearches;
+                            if (visibleRecent.length === 0) return null;
+                            return (
+                                <div
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    className="absolute left-0 right-0 top-[calc(100%+6px)] bg-white border border-slate-200 rounded-xl shadow-xl z-[80] overflow-hidden"
+                                >
+                                    <div className="flex items-center justify-between px-3 py-2 bg-slate-50 border-b border-slate-100">
+                                        <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                                            {t.recentSearches || 'Recent Searches'}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={clearRecentSearches}
+                                            className="text-[11px] font-semibold text-blue-600 hover:text-blue-700"
+                                        >
+                                            {t.clearAll || 'Clear'}
+                                        </button>
+                                    </div>
+                                    <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
+                                        {visibleRecent.map((item) => {
+                                            const matchedCust = (customers || []).find((c: any) =>
+                                                (item.id != null && String(c.id) === String(item.id)) ||
+                                                (c.name || '').trim().toLowerCase() === item.name.trim().toLowerCase()
+                                            );
+                                            const bal = matchedCust ? Number(matchedCust.balance || 0) : null;
+                                            return (
+                                                <div
+                                                    key={`${item.id ?? 'q'}-${item.name}`}
+                                                    className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-slate-50 cursor-pointer"
+                                                    onClick={() => {
+                                                        setSearchQuery(item.name);
+                                                        recordRecentSearch(item);
+                                                        setIsSearchFocused(false);
+                                                    }}
+                                                >
+                                                    <div className="flex items-center gap-2 min-w-0">
+                                                        <span className="text-slate-400 text-xs shrink-0">🕒</span>
+                                                        <span className="text-[13px] font-semibold text-slate-800 truncate">
+                                                            {item.name}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center gap-2 shrink-0">
+                                                        {bal !== null && (
+                                                            <span className={`text-[11px] font-bold ${bal > 0 ? 'text-red-600' : bal < 0 ? 'text-emerald-600' : 'text-slate-400'}`}>
+                                                                ₹{new Intl.NumberFormat('en-IN').format(Math.abs(bal))}
+                                                            </span>
+                                                        )}
+                                                        <button
+                                                            type="button"
+                                                            aria-label={`Remove ${item.name}`}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                removeRecentSearch(item.name);
+                                                            }}
+                                                            className="w-5 h-5 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-700 text-xs"
+                                                        >
+                                                            ×
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            );
+                        })()}
                         {searchQuery && (
                             <button
                                 type="button"
@@ -2098,19 +2299,51 @@ export default function BusinessExpensesPage({
             {/* ════════ SCREEN 2: DETAIL ════════ */}
             {currentCust ? (
                 <div className={`screen ${activeScreen === 'detail' ? 'active' : ''}`} id="screen-detail">
-                    <div className="topbar">
+                    <div className="sticky top-0 z-[100] bg-white shadow-sm">
+                        <div className="topbar static">
 
-                        <div className="topbar-center">
-                            <div className="topbar-name">{currentCust.name}</div>
+                            <div className="topbar-center">
+                                <div className="topbar-name">{currentCust.name}</div>
+                            </div>
+                            <div className="topbar-actions">
+                                <button className="icon-btn" onClick={() => openEditCust(currentCust)} title={t.editCust || "Edit Customer"}>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                </button>
+                                <button className="icon-btn" onClick={deleteCustomer} title={t.deleteCust || "Delete Customer"}>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6" /></svg>
+                                </button>
+                            </div>
                         </div>
-                        <div className="topbar-actions">
-                            <button className="icon-btn" onClick={() => openEditCust(currentCust)} title={t.editCust || "Edit Customer"}>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                            </button>
-                            <button className="icon-btn" onClick={deleteCustomer} title={t.deleteCust || "Delete Customer"}>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6" /></svg>
-                            </button>
-                        </div>
+                        {isDetailScrolled && !isAddEntryOpen && (
+                            <div className="px-4 py-2 bg-slate-50/95 backdrop-blur-md border-b border-slate-200 flex items-center justify-between gap-2 text-xs">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="text-slate-600 font-semibold whitespace-nowrap">
+                                        {custStats.isNeg ? (t.advance || 'Advance') : (t.totalBalance || 'Total Balance')}:
+                                    </span>
+                                    <span className={`font-extrabold text-[13px] truncate ${custStats.isNeg ? 'text-emerald-600' : 'text-red-600'}`}>
+                                        ₹{new Intl.NumberFormat('en-IN').format(Math.abs(custStats.net))}
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-3 shrink-0">
+                                    <div className="flex items-center gap-1">
+                                        <span className="text-slate-600 font-semibold whitespace-nowrap">
+                                            {t.totalReceived || 'Total Received'}:
+                                        </span>
+                                        <span className="font-extrabold text-[13px] text-emerald-600">
+                                            ₹{new Intl.NumberFormat('en-IN').format(Math.abs(custStats.credit))}
+                                        </span>
+                                    </div>
+                                    <div className="hidden sm:flex items-center gap-1">
+                                        <span className="text-slate-600 font-semibold whitespace-nowrap">
+                                            {t.totalGiven || 'Total Given'}:
+                                        </span>
+                                        <span className="font-extrabold text-[13px] text-red-600">
+                                            ₹{new Intl.NumberFormat('en-IN').format(Math.abs(custStats.debit))}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     <div className="detail-content-inner">
@@ -2244,7 +2477,12 @@ export default function BusinessExpensesPage({
 
                                                 return (
                                                     <div className={`chat-bubble-wrapper ${typeClass}`} key={t.id} style={{ animationDelay: `${i * 0.04}s` }}>
-                                                        <div className={`chat-bubble ${typeClass}`}>
+                                                        <div
+                                                            className={`chat-bubble ${typeClass}`}
+                                                            onClick={() => openEditEntry(t)}
+                                                            style={{ cursor: 'pointer' }}
+                                                            title={t.edit || 'Edit'}
+                                                        >
                                                             <div className="chat-amount-row">
                                                                 <span className={`chat-arrow ${typeClass}`}>{isCr ? '↓' : '↑'}</span>
                                                                 <span className="chat-amount">₹{new Intl.NumberFormat('en-IN').format(t.amt)}</span>
@@ -2264,17 +2502,17 @@ export default function BusinessExpensesPage({
                                                             </div>
                                                             {hasPhotos && (
                                                                 <div style={{ marginTop: '8px' }}>
-                                                                    <img src={t.photos[0]} onClick={() => setLightboxImg(t.photos[0])} alt="Bill" style={{ width: '60px', height: '60px', borderRadius: '8px', objectFit: 'cover', cursor: 'pointer', border: '1px solid var(--border)' }} />
+                                                                    <img src={t.photos[0]} onClick={(e) => { e.stopPropagation(); setLightboxImg(t.photos[0]); }} alt="Bill" style={{ width: '60px', height: '60px', borderRadius: '8px', objectFit: 'cover', cursor: 'pointer', border: '1px solid var(--border)' }} />
                                                                 </div>
                                                             )}
 
                                                             <div className="chat-bubble-actions">
-                                                                <button className="chat-action-icon edit" onClick={() => openEditEntry(t)} title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
-                                                                <button className="chat-action-icon delete" onClick={() => deleteTxn(t.id, t.amt, t.type)} title="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"></path></svg></button>
+                                                                <button className="chat-action-icon edit" onClick={(e) => { e.stopPropagation(); openEditEntry(t); }} title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>
+                                                                <button className="chat-action-icon delete" onClick={(e) => { e.stopPropagation(); deleteTxn(t.id, t.amt, t.type); }} title="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"></path></svg></button>
                                                                 {!hasPhotos && (
-                                                                    <label htmlFor={`chat-cam-${t.id}`} className="chat-action-icon" style={{ cursor: 'pointer', color: 'var(--blue)' }}>
+                                                                    <label htmlFor={`chat-cam-${t.id}`} onClick={(e) => e.stopPropagation()} className="chat-action-icon" style={{ cursor: 'pointer', color: 'var(--blue)' }}>
                                                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="14" height="14"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
-                                                                        <input type="file" style={{ display: 'none' }} id={`chat-cam-${t.id}`} accept="image/*" multiple onChange={(e) => handleTxnPhoto(e, t.id)} />
+                                                                        <input type="file" style={{ display: 'none' }} id={`chat-cam-${t.id}`} accept="image/*" multiple onClick={(e) => e.stopPropagation()} onChange={(e) => handleTxnPhoto(e, t.id)} />
                                                                     </label>
                                                                 )}
                                                             </div>
@@ -2293,14 +2531,6 @@ export default function BusinessExpensesPage({
 
                             <div className="spacer" style={{ height: '100px' }}></div>
 
-                            {/* Floating Balance Indicator above bottom bar */}
-                            {isDetailScrolled && !isAddEntryOpen && (
-                                <div className="fixed left-0 w-full flex justify-center z-[110] animate-in fade-in slide-in-from-bottom-2 duration-300 pointer-events-none" style={{ bottom: 'calc(100px + env(safe-area-inset-bottom))' }}>
-                                    <div className={`px-8 py-3 rounded-full text-[14px] font-black shadow-[0_8px_30px_rgb(0,0,0,0.12)] border-[2px] bg-white/95 backdrop-blur-md tracking-wide ${custStats.isNeg ? 'text-emerald-600 border-emerald-200 shadow-emerald-500/20' : 'text-red-600 border-red-200 shadow-red-500/20'}`}>
-                                        Total {custStats.isNeg ? 'Advance' : 'Due'}: {fmt(Math.abs(custStats.net))}
-                                    </div>
-                                </div>
-                            )}
 
                             <div className="chat-action-bar" style={{ display: isAddEntryOpen ? 'none' : 'flex' }}>
                                 <button className="chat-btn received" onClick={() => openNumpad('credit')}>
