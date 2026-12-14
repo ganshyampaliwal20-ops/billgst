@@ -2041,6 +2041,37 @@ export default function BusinessExpensesPage({
         setExpandedTxns(prev => ({ ...prev, [id]: !prev[id] }));
     };
 
+    const renderPendingAlertCards = (onAfterSelect?: () => void) => (
+        <div className="alerts-scroll">
+            {criticalDues.slice(0, 3).map((c: any) => (
+                <div
+                    key={c.id}
+                    className="alert-card-mini"
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => {
+                        onAfterSelect?.();
+                        handleOpenDetail(c.id);
+                    }}
+                >
+                    <div className="acm-info">
+                        <div className="acm-name">{c.name}</div>
+                        <div className="acm-amt">{fmt(Math.abs(c.balance))} • {c.dueDays} {t.daysOld || 'days old'}</div>
+                    </div>
+                    <button
+                        className="acm-btn"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            sendWhatsAppRemind(c, c.balance);
+                        }}
+                    >
+                        <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347zM12 0C5.373 0 0 5.373 0 12c0 2.126.553 4.116 1.523 5.845L.057 23.057l5.33-1.397A11.954 11.954 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0z" /></svg>
+                        {t.remind || 'Remind'}
+                    </button>
+                </div>
+            ))}
+        </div>
+    );
+
     if (!isMounted) return null;
 
     return (
@@ -2152,29 +2183,6 @@ export default function BusinessExpensesPage({
                     </div>
                 </div>
 
-
-                {!hideAlerts && canShowAlertsToday && criticalDues.length > 0 && (
-                    <div className="alerts-container">
-                        <div className="alerts-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span>🚨 {criticalDues.length} {t.pendingPayments || 'Pending Payments'}</span>
-                            <button onClick={() => setHideAlerts(true)} style={{ background: 'none', border: 'none', color: 'var(--ink4)', fontSize: '18px', cursor: 'pointer', lineHeight: 1 }}>✕</button>
-                        </div>
-                        <div className="alerts-scroll">
-                            {criticalDues.slice(0, 3).map((c: any) => (
-                                <div key={c.id} className="alert-card-mini">
-                                    <div className="acm-info">
-                                        <div className="acm-name">{c.name}</div>
-                                        <div className="acm-amt">{fmt(Math.abs(c.balance))} • {c.dueDays} {t.daysOld || 'days old'}</div>
-                                    </div>
-                                    <button className="acm-btn" onClick={() => sendWhatsAppRemind(c, c.balance)}>
-                                        <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347zM12 0C5.373 0 0 5.373 0 12c0 2.126.553 4.116 1.523 5.845L.057 23.057l5.33-1.397A11.954 11.954 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0z" /></svg>
-                                        {t.remind || 'Remind'}
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
 
                 <div className="search-row sticky top-[56px] md:top-[64px]" style={{ display: 'flex', gap: '8px', padding: '10px 16px', marginBottom: '16px', marginTop: '16px', zIndex: 50, backgroundColor: 'var(--bg)' }}>
                     <div className="search-box relative" style={{ flex: 1, margin: 0 }}>
@@ -2392,6 +2400,53 @@ export default function BusinessExpensesPage({
                         );
                     })()}
                 </div>
+
+                {criticalDues.length > 0 && (
+                    <div className="alerts-container" style={{ marginBottom: '96px' }}>
+                        <div className="alerts-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span>🚨 {criticalDues.length} {t.pendingPayments || 'Pending Payments'}</span>
+                        </div>
+                        {renderPendingAlertCards()}
+                    </div>
+                )}
+
+                {activeScreen === 'list' && !hideAlerts && canShowAlertsToday && criticalDues.length > 0 && (
+                    <div
+                        className="fixed inset-0 z-[220] bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+                        onClick={() => setHideAlerts(true)}
+                    >
+                        <div
+                            className="w-full max-w-[440px] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className="flex items-center justify-between px-4 py-3 bg-red-50 border-b border-red-100">
+                                <span className="text-[14px] font-extrabold text-red-600 flex items-center gap-1.5">
+                                    🚨 {criticalDues.length} {t.pendingPayments || 'Pending Payments'}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setHideAlerts(true)}
+                                    className="w-7 h-7 rounded-full flex items-center justify-center text-slate-500 hover:bg-red-100 hover:text-red-700 text-base font-bold"
+                                    aria-label="Close"
+                                >
+                                    ✕
+                                </button>
+                            </div>
+                            <div className="p-3.5 max-h-[65vh] overflow-y-auto">
+                                {renderPendingAlertCards(() => setHideAlerts(true))}
+                            </div>
+                            <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+                                <button
+                                    type="button"
+                                    onClick={() => setHideAlerts(true)}
+                                    className="px-4 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold hover:bg-slate-900"
+                                >
+                                    {t.close || 'Close'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 {isBulkMode ? (
                     bulkSelected.size > 0 && (
