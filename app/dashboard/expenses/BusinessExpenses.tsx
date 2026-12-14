@@ -184,6 +184,8 @@ export default function BusinessExpensesPage({
     const [hideZeroBalance, setHideZeroBalance] = useState(false);
     const [entryCategory, setEntryCategory] = useState('General');
     const [hideAlerts, setHideAlerts] = useState(false);
+    const [canShowAlertsToday, setCanShowAlertsToday] = useState(false);
+    const evaluatedAlertKeyRef = useRef<string | null>(null);
     const [isBulkMode, setIsBulkMode] = useState(false);
     const [bulkSelected, setBulkSelected] = useState<Set<number>>(new Set());
 
@@ -849,6 +851,42 @@ export default function BusinessExpensesPage({
             .filter((c: any) => c.dueDays > 7 || Math.abs(c.balance) > 5000)
             .sort((a: any, b: any) => b.dueDays - a.dueDays);
     }, [customers]);
+
+    const alertsCapKey = `hisaab_pending_alerts_cap_${session?.user?.id || session?.user?.email || 'guest'}`;
+
+    useEffect(() => {
+        if (status === 'loading' || criticalDues.length === 0) return;
+        if (evaluatedAlertKeyRef.current === alertsCapKey) return;
+
+        let cancelled = false;
+        Promise.resolve().then(() => {
+            if (cancelled || evaluatedAlertKeyRef.current === alertsCapKey) return;
+            evaluatedAlertKeyRef.current = alertsCapKey;
+            try {
+                const now = new Date();
+                const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                let countToday = 0;
+                const raw = localStorage.getItem(alertsCapKey);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.date === today && typeof parsed.count === 'number') {
+                        countToday = parsed.count;
+                    }
+                }
+                if (countToday < 2) {
+                    localStorage.setItem(alertsCapKey, JSON.stringify({ date: today, count: countToday + 1 }));
+                    setCanShowAlertsToday(true);
+                } else {
+                    setCanShowAlertsToday(false);
+                }
+            } catch {
+                setCanShowAlertsToday(false);
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [status, alertsCapKey, criticalDues.length]);
 
     const custStats = useMemo(() => {
         if (!currentCust) return { credit: 0, debit: 0, net: 0, entries: 0 };
@@ -2047,7 +2085,7 @@ export default function BusinessExpensesPage({
                 </div>
 
 
-                {!hideAlerts && criticalDues.length > 0 && (
+                {!hideAlerts && canShowAlertsToday && criticalDues.length > 0 && (
                     <div className="alerts-container">
                         <div className="alerts-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <span>🚨 {criticalDues.length} {t.pendingPayments || 'Pending Payments'}</span>
