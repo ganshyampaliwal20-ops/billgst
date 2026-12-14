@@ -209,16 +209,44 @@ export default function BusinessExpensesPage({
     const bannerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        setIsDetailScrolled(false);
-        if (!bannerRef.current) return;
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                setIsDetailScrolled(!entry.isIntersecting);
-            },
-            { threshold: 0 }
-        );
-        observer.observe(bannerRef.current);
-        return () => observer.disconnect();
+        if (activeScreen !== 'detail' || curCid === null) {
+            Promise.resolve().then(() => setIsDetailScrolled(false));
+            return;
+        }
+        const checkScrolled = () => {
+            const bannerEl = bannerRef.current;
+            if (!bannerEl) return;
+            const mainEl = document.querySelector('main');
+            const rootEl = bannerEl.closest('.hisaab-root') as HTMLElement | null;
+            const activeScroller =
+                rootEl && rootEl.scrollHeight > rootEl.clientHeight + 4
+                    ? rootEl
+                    : mainEl;
+            const scrollerTop = activeScroller ? activeScroller.getBoundingClientRect().top : 0;
+            const bannerRect = bannerEl.getBoundingClientRect();
+            setIsDetailScrolled(bannerRect.bottom <= scrollerTop + 60);
+        };
+
+        const timer = setTimeout(checkScrolled, 80);
+        const mainEl = document.querySelector('main');
+        const rootEl = bannerRef.current?.closest('.hisaab-root') as HTMLElement | null;
+        mainEl?.addEventListener('scroll', checkScrolled, { passive: true });
+        rootEl?.addEventListener('scroll', checkScrolled, { passive: true });
+        window.addEventListener('scroll', checkScrolled, { passive: true });
+
+        let observer: IntersectionObserver | null = null;
+        if (bannerRef.current) {
+            observer = new IntersectionObserver(checkScrolled, { threshold: [0, 0.1, 1] });
+            observer.observe(bannerRef.current);
+        }
+
+        return () => {
+            clearTimeout(timer);
+            mainEl?.removeEventListener('scroll', checkScrolled);
+            rootEl?.removeEventListener('scroll', checkScrolled);
+            window.removeEventListener('scroll', checkScrolled);
+            observer?.disconnect();
+        };
     }, [curCid, activeScreen]);
 
     useEffect(() => {
@@ -2578,6 +2606,15 @@ export default function BusinessExpensesPage({
                                     ↑ Given
                                 </button>
                             </div>
+
+                            {/* Floating Balance Indicator above bottom bar */}
+                            {isDetailScrolled && !isAddEntryOpen && (
+                                <div className="fixed left-0 w-full flex justify-center z-[110] animate-in fade-in slide-in-from-bottom-2 duration-300 pointer-events-none" style={{ bottom: 'calc(100px + env(safe-area-inset-bottom))' }}>
+                                    <div className={`px-8 py-3 rounded-full text-[14px] font-black shadow-[0_8px_30px_rgb(0,0,0,0.12)] border-[2px] bg-white/95 backdrop-blur-md tracking-wide ${custStats.isNeg ? 'text-emerald-600 border-emerald-200 shadow-emerald-500/20' : 'text-red-600 border-red-200 shadow-red-500/20'}`}>
+                                        Total {custStats.isNeg ? 'Advance' : 'Due'}: {fmt(Math.abs(custStats.net))}
+                                    </div>
+                                </div>
+                            )}
 
                         </div>
                     </div>

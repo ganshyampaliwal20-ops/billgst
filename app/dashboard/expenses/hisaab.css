@@ -42,7 +42,7 @@
   margin: 0 auto;
   max-width: 500px;
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
   overflow-y: visible;
   -webkit-overflow-scrolling: touch;
   color: var(--ink);
