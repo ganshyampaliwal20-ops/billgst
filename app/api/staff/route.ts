@@ -68,7 +68,7 @@ export async function POST(req: Request) {
         const userId = session.user.id;
 
         const body = await req.json();
-        const { id, name, phone, role, daily_wage, salary_type, monthly_salary, photo } = body;
+        const { id, name, phone, role, daily_wage, advance, salary_type, monthly_salary, photo } = body;
         
         if (!name) {
             return NextResponse.json({ error: 'Name is required' }, { status: 400 });
@@ -80,9 +80,9 @@ export async function POST(req: Request) {
         await ensureStaffSchema(client);
 
         await client.query(
-            `INSERT INTO staff (id, name, email, phone, role, daily_wage, created_by, salary_type, monthly_salary, photo) 
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-            [staffId, name, body.email?.trim() || '', phone || '', role || 'Worker', daily_wage || 0, userId, salary_type || 'daily', monthly_salary || 0, photo || null]
+            `INSERT INTO staff (id, name, email, phone, role, daily_wage, advance, created_by, salary_type, monthly_salary, photo) 
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+            [staffId, name, body.email?.trim() || '', phone || '', role || 'Worker', daily_wage || 0, advance || 0, userId, salary_type || 'daily', monthly_salary || 0, photo || null]
         );
         
         return NextResponse.json({ success: true, id: staffId });

@@ -960,6 +960,7 @@ export default function SmartAttendance() {
     const router = useRouter();
     const { data: session } = useSession();
     const userRole = (session?.user as any)?.role || 'USER';
+    const isAshishAccount = (session?.user?.email || '').trim().toLowerCase() === 'ashishkumar161094@gmail.com';
     const isOwnerOrAccountant = userRole === 'USER' || userRole === 'OWNER' || userRole === 'ADMIN' || userRole === 'ACCOUNTANT';
     const settings = useStore((state) => state.settings);
     const lang = settings?.language || 'en';
@@ -997,7 +998,9 @@ export default function SmartAttendance() {
     // UI State
     const [searchQuery, setSearchQuery] = useState('');
     const [currentFilter, setCurrentFilter] = useState('All');
-    const [statusFilter, setStatusFilter] = useState<'ALL' | 'PRESENT' | 'ABSENT' | 'HALF_DAY' | 'LEAVE'>('ALL');
+    const [statusFilter, setStatusFilter] = useState<'ALL' | 'PRESENT' | 'ABSENT' | 'HALF_DAY' | 'LEAVE' | 'PRESENT_1_5'>('ALL');
+    const [quickAdvanceMap, setQuickAdvanceMap] = useState<Record<string, string>>({});
+    const [savingAdvanceId, setSavingAdvanceId] = useState<string | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingStaffId, setEditingStaffId] = useState<string | null>(null);
     const [pdfActionSheet, setPdfActionSheet] = useState<{show: boolean, type: 'master' | 'salary'}>({show: false, type: 'master'});
@@ -1089,12 +1092,13 @@ export default function SmartAttendance() {
             return matchRole && matchName && matchStatus;
         }).sort((a: any, b: any) => a.name.localeCompare(b.name));
 
-        const stats = { P: 0, A: 0, H: 0, L: 0 };
+        const stats = { P: 0, A: 0, H: 0, H15: 0, L: 0 };
         validStaff.forEach((s: any) => {
             const st = getStatus(s.id, selectedDate);
             if (st === 'PRESENT') stats.P++;
             else if (st === 'ABSENT') stats.A++;
             else if (st === 'HALF_DAY') stats.H++;
+            else if (st === 'PRESENT_1_5') stats.H15++;
             else if (st === 'LEAVE') stats.L++;
         });
 
@@ -1127,6 +1131,36 @@ export default function SmartAttendance() {
                 note !== undefined ? note : existing?.note
             );
         } catch (e) { console.error(e); }
+    };
+
+    const handleQuickAdvanceAdd = async (staffMember: any) => {
+        const rawVal = quickAdvanceMap[staffMember.id] ?? '';
+        const addAmt = parseFloat(rawVal);
+        if (!Number.isFinite(addAmt) || addAmt <= 0) {
+            toast.error('Advance amount enter karein');
+            return;
+        }
+        if (savingAdvanceId === staffMember.id) return;
+        setSavingAdvanceId(staffMember.id);
+        try {
+            const nextAdvance = (Number(staffMember.advance) || 0) + addAmt;
+            const res = await updateStaff(staffMember.id, {
+                name: staffMember.name,
+                phone: staffMember.phone || '',
+                role: staffMember.role || 'Worker',
+                salary_type: staffMember.salary_type || 'daily',
+                daily_wage: Number(staffMember.daily_wage) || 0,
+                monthly_salary: Number(staffMember.monthly_salary) || 0,
+                advance: nextAdvance,
+                photo: staffMember.photo || null,
+            });
+            if (res && res.success !== false) {
+                setQuickAdvanceMap(prev => ({ ...prev, [staffMember.id]: '' }));
+                toast.success(`₹${addAmt} Advance add ho gaya (Total: ₹${nextAdvance})`);
+            }
+        } finally {
+            setSavingAdvanceId(null);
+        }
     };
 
     const markAllPresent = async () => {
@@ -1287,6 +1321,7 @@ export default function SmartAttendance() {
 
     const statusMeta = {
         PRESENT: { color: "var(--present)", bg: "var(--present-bg)", label: L.present },
+        PRESENT_1_5: { color: "#7C3AED", bg: "#F3E8FF", label: "1.5 Hajri" },
         ABSENT: { color: "var(--absent)", bg: "var(--absent-bg)", label: L.absent },
         HALF_DAY: { color: "var(--half)", bg: "var(--half-bg)", label: L.halfDay },
         LEAVE: { color: "var(--leave)", bg: "var(--leave-bg)", label: L.leave }
@@ -1307,16 +1342,17 @@ export default function SmartAttendance() {
             a.staff_id === staffId && 
             a.date.startsWith(`${currentMonth.getFullYear()}-${String(currentMonth.getMonth()+1).padStart(2,'0')}`)
         ) || [];
-        let p = 0, a = 0, h = 0, l = 0;
+        let p = 0, a = 0, h = 0, h15 = 0, l = 0;
         currentMonthRecords.forEach((r: any) => {
             if (r.status === 'PRESENT') p++;
             if (r.status === 'ABSENT') a++;
             if (r.status === 'HALF_DAY') h++;
+            if (r.status === 'PRESENT_1_5') h15++;
             if (r.status === 'LEAVE') l++;
         });
-        const gross = Math.round((p * rate) + (h * rate * 0.5) + (l * rate));
+        const gross = Math.round((p * rate) + (h15 * rate * 1.5) + (h * rate * 0.5) + (l * rate));
         const advance = Number(s?.advance) || 0;
-        return { p, a, h, l, rate, gross, net: gross - advance };
+        return { p, a, h, h15, l, rate, gross, net: gross - advance };
     };
 
     const generateMasterReportPDF = async (action: 'view' | 'share' | 'download' = 'view') => {
@@ -1352,25 +1388,42 @@ export default function SmartAttendance() {
         filteredStaff.forEach((member: any) => {
             const ds = getStats(member.id);
             grandTotalNet += ds.net;
-            grandTotalPresent += ds.p + (ds.h * 0.5) + ds.l;
-            tableBody.push([
-                member.name,
-                member.role || 'Worker',
-                `${ds.p}`,
-                `${ds.a}`,
-                `${ds.h}`,
-                `${ds.l}`,
-                `${ds.p + (ds.h*0.5) + ds.l}`,
-                member.salary_type === 'monthly' ? `Rs.${member.monthly_salary}/mo` : `Rs.${ds.rate}/d`,
-                `Rs.${ds.gross}`,
-                `Rs.${Number(member.advance) || 0}`,
-                `Rs.${ds.net}`
-            ]);
+            grandTotalPresent += ds.p + (ds.h15 * 1.5) + (ds.h * 0.5) + ds.l;
+            if (isAshishAccount) {
+                tableBody.push([
+                    member.name,
+                    member.role || 'Worker',
+                    `${ds.p}`,
+                    `${ds.h15}`,
+                    `${ds.a}`,
+                    `${ds.p + (ds.h15 * 1.5) + (ds.h * 0.5) + ds.l}`,
+                    member.salary_type === 'monthly' ? `Rs.${member.monthly_salary}/mo` : `Rs.${ds.rate}/d`,
+                    `Rs.${ds.gross}`,
+                    `Rs.${Number(member.advance) || 0}`,
+                    `Rs.${ds.net}`
+                ]);
+            } else {
+                tableBody.push([
+                    member.name,
+                    member.role || 'Worker',
+                    `${ds.p}`,
+                    `${ds.a}`,
+                    `${ds.h}`,
+                    `${ds.l}`,
+                    `${ds.p + (ds.h*0.5) + ds.l}`,
+                    member.salary_type === 'monthly' ? `Rs.${member.monthly_salary}/mo` : `Rs.${ds.rate}/d`,
+                    `Rs.${ds.gross}`,
+                    `Rs.${Number(member.advance) || 0}`,
+                    `Rs.${ds.net}`
+                ]);
+            }
         });
 
         autoTable(doc, {
             startY: 45,
-            head: [['Name', 'Role', 'P', 'A', 'H', 'L', 'Total', 'Wage', 'Gross', 'Adv', 'Net']],
+            head: isAshishAccount
+                ? [['Name', 'Role', 'P', '1.5 Hajri', 'A', 'Total', 'Wage', 'Gross', 'Adv', 'Net']]
+                : [['Name', 'Role', 'P', 'A', 'H', 'L', 'Total', 'Wage', 'Gross', 'Adv', 'Net']],
             body: tableBody,
             theme: 'grid',
             headStyles: { fillColor: [91, 61, 245], fontSize: 9 },
@@ -1454,8 +1507,12 @@ export default function SmartAttendance() {
         
         autoTable(doc, {
             startY: finalY + 20,
-            head: [['Present', 'Absent', 'Half Day', 'Leave', 'Total Presence']],
-            body: [[`${ds.p} days`, `${ds.a} days`, `${ds.h} days`, `${ds.l} days`, `${ds.p + (ds.h * 0.5) + ds.l} days`]],
+            head: isAshishAccount
+                ? [['Present', '1.5 Hajri', 'Absent', 'Total Presence']]
+                : [['Present', 'Absent', 'Half Day', 'Leave', 'Total Presence']],
+            body: isAshishAccount
+                ? [[`${ds.p} days`, `${ds.h15} days`, `${ds.a} days`, `${ds.p + (ds.h15 * 1.5) + (ds.h * 0.5) + ds.l} days`]]
+                : [[`${ds.p} days`, `${ds.a} days`, `${ds.h} days`, `${ds.l} days`, `${ds.p + (ds.h * 0.5) + ds.l} days`]],
             theme: 'grid',
             headStyles: { fillColor: [91, 61, 245] }
         });
@@ -1496,7 +1553,7 @@ export default function SmartAttendance() {
             if (rec.status === 'UNMARKED') return;
             const dateObj = new Date(rec.date);
             const dateDisplay = `${dateObj.getDate()} ${dateObj.toLocaleString('default', { month: 'short', year: 'numeric' })}`;
-            let statusText = rec.status.replace('_', ' ');
+            let statusText = rec.status === 'PRESENT_1_5' ? '1.5 HAJRI' : rec.status.replace('_', ' ');
             if (rec.in_time || rec.out_time) {
                 statusText += ` (${rec.in_time || '-'} to ${rec.out_time || '-'})`;
             }
@@ -1517,7 +1574,8 @@ export default function SmartAttendance() {
             didParseCell: function(data) {
                 if (data.section === 'body' && data.column.index === 1) {
                     const st = data.cell.raw as string;
-                    if (st.includes('PRESENT')) data.cell.styles.textColor = [16, 185, 129];
+                    if (st.includes('1.5 HAJRI')) data.cell.styles.textColor = [124, 58, 237];
+                    else if (st.includes('PRESENT')) data.cell.styles.textColor = [16, 185, 129];
                     else if (st.includes('ABSENT')) data.cell.styles.textColor = [239, 68, 68];
                     else if (st.includes('HALF DAY')) data.cell.styles.textColor = [245, 158, 11];
                     else if (st.includes('LEAVE')) data.cell.styles.textColor = [59, 130, 246];
@@ -1999,19 +2057,32 @@ export default function SmartAttendance() {
                                 </div>
                             </div>
 
-                            <div className="stats-row">
+                            <div className="stats-row" style={isAshishAccount ? { gridTemplateColumns: 'repeat(3, 1fr)' } : undefined}>
                                 <div className={`stat present ${statusFilter === 'PRESENT' ? 'active' : ''}`} onClick={() => setStatusFilter(f => f === 'PRESENT' ? 'ALL' : 'PRESENT')}>
                                     <div className="num">{todayStats.P}</div><div className="lbl">{L.present}</div>
                                 </div>
+                                {isAshishAccount ? (
+                                    <div
+                                        className={`stat ${statusFilter === 'PRESENT_1_5' ? 'active' : ''}`}
+                                        style={{ background: '#F3E8FF', color: '#7C3AED' }}
+                                        onClick={() => setStatusFilter(f => f === 'PRESENT_1_5' ? 'ALL' : 'PRESENT_1_5')}
+                                    >
+                                        <div className="num">{todayStats.H15}</div><div className="lbl">1.5 Hajri</div>
+                                    </div>
+                                ) : null}
                                 <div className={`stat absent ${statusFilter === 'ABSENT' ? 'active' : ''}`} onClick={() => setStatusFilter(f => f === 'ABSENT' ? 'ALL' : 'ABSENT')}>
                                     <div className="num">{todayStats.A}</div><div className="lbl">{L.absent}</div>
                                 </div>
-                                <div className={`stat half ${statusFilter === 'HALF_DAY' ? 'active' : ''}`} onClick={() => setStatusFilter(f => f === 'HALF_DAY' ? 'ALL' : 'HALF_DAY')}>
-                                    <div className="num">{todayStats.H}</div><div className="lbl">{L.halfDay}</div>
-                                </div>
-                                <div className={`stat leave ${statusFilter === 'LEAVE' ? 'active' : ''}`} onClick={() => setStatusFilter(f => f === 'LEAVE' ? 'ALL' : 'LEAVE')}>
-                                    <div className="num">{todayStats.L}</div><div className="lbl">{L.leave}</div>
-                                </div>
+                                {!isAshishAccount && (
+                                    <>
+                                        <div className={`stat half ${statusFilter === 'HALF_DAY' ? 'active' : ''}`} onClick={() => setStatusFilter(f => f === 'HALF_DAY' ? 'ALL' : 'HALF_DAY')}>
+                                            <div className="num">{todayStats.H}</div><div className="lbl">{L.halfDay}</div>
+                                        </div>
+                                        <div className={`stat leave ${statusFilter === 'LEAVE' ? 'active' : ''}`} onClick={() => setStatusFilter(f => f === 'LEAVE' ? 'ALL' : 'LEAVE')}>
+                                            <div className="num">{todayStats.L}</div><div className="lbl">{L.leave}</div>
+                                        </div>
+                                    </>
+                                )}
                             </div>
 
                             <div className="filters">
@@ -2084,20 +2155,77 @@ export default function SmartAttendance() {
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div className="action-grid" style={s.is_deleted ? { opacity: 0.5, pointerEvents: 'none' } : {}}>
+                                            <div
+                                                className="action-grid"
+                                                style={{
+                                                    ...(isAshishAccount ? { gridTemplateColumns: 'repeat(3, 1fr)' } : {}),
+                                                    ...(s.is_deleted ? { opacity: 0.5, pointerEvents: 'none' } : {})
+                                                }}
+                                            >
                                                 <button className={`act-btn present ${status === 'PRESENT' ? 'on' : ''}`} onClick={() => handleSetAtt(s.id, 'PRESENT')}>
                                                     <span style={{ fontSize: '13px' }}>✓</span><span>{L.present}</span>
                                                 </button>
-                                                <button className={`act-btn absent ${status === 'ABSENT' ? 'on' : ''}`} onClick={() => handleSetAtt(s.id, 'ABSENT')}>
-                                                    <span style={{ fontSize: '13px' }}>✕</span><span>{L.absent}</span>
-                                                </button>
-                                                <button className={`act-btn half ${status === 'HALF_DAY' ? 'on' : ''}`} onClick={() => handleSetAtt(s.id, 'HALF_DAY')}>
-                                                    <span style={{ fontSize: '13px' }}>½</span><span>{L.halfShort}</span>
-                                                </button>
-                                                <button className={`act-btn leave ${status === 'LEAVE' ? 'on' : ''}`} onClick={() => handleSetAtt(s.id, 'LEAVE')}>
-                                                    <span style={{ fontSize: '13px' }}>☂</span><span>{L.leave}</span>
-                                                </button>
+                                                {isAshishAccount ? (
+                                                    <>
+                                                        <button
+                                                            className="act-btn"
+                                                            style={status === 'PRESENT_1_5' ? { background: '#7C3AED', color: '#fff', borderColor: '#7C3AED' } : undefined}
+                                                            onClick={() => handleSetAtt(s.id, 'PRESENT_1_5')}
+                                                        >
+                                                            <span style={{ fontSize: '13px', fontWeight: 800 }}>1.5</span><span>1.5 Hajri</span>
+                                                        </button>
+                                                        <button className={`act-btn absent ${status === 'ABSENT' ? 'on' : ''}`} onClick={() => handleSetAtt(s.id, 'ABSENT')}>
+                                                            <span style={{ fontSize: '13px' }}>✕</span><span>{L.absent}</span>
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <button className={`act-btn absent ${status === 'ABSENT' ? 'on' : ''}`} onClick={() => handleSetAtt(s.id, 'ABSENT')}>
+                                                            <span style={{ fontSize: '13px' }}>✕</span><span>{L.absent}</span>
+                                                        </button>
+                                                        <button className={`act-btn half ${status === 'HALF_DAY' ? 'on' : ''}`} onClick={() => handleSetAtt(s.id, 'HALF_DAY')}>
+                                                            <span style={{ fontSize: '13px' }}>½</span><span>{L.halfShort}</span>
+                                                        </button>
+                                                        <button className={`act-btn leave ${status === 'LEAVE' ? 'on' : ''}`} onClick={() => handleSetAtt(s.id, 'LEAVE')}>
+                                                            <span style={{ fontSize: '13px' }}>☂</span><span>{L.leave}</span>
+                                                        </button>
+                                                    </>
+                                                )}
                                             </div>
+                                            {isAshishAccount && (
+                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '12px', padding: '8px 10px', marginBottom: '10px' }}>
+                                                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                                                        <span style={{ fontSize: '10px', fontWeight: 700, color: '#B45309', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                                                            {L.advance} Diya
+                                                        </span>
+                                                        <span style={{ fontSize: '14px', fontWeight: 800, color: '#92400E' }}>
+                                                            ₹{Number(s.advance) || 0}
+                                                        </span>
+                                                    </div>
+                                                    {!s.is_deleted && (
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                            <input
+                                                                type="number"
+                                                                min="0"
+                                                                inputMode="numeric"
+                                                                placeholder="₹ Add"
+                                                                value={quickAdvanceMap[s.id] ?? ''}
+                                                                onChange={(e) => setQuickAdvanceMap(prev => ({ ...prev, [s.id]: e.target.value }))}
+                                                                onKeyDown={(e) => { if (e.key === 'Enter') handleQuickAdvanceAdd(s); }}
+                                                                style={{ width: '82px', padding: '6px 8px', borderRadius: '8px', border: '1px solid #FCD34D', background: '#FFFFFF', fontSize: '12.5px', fontWeight: 700, color: '#1E1B3A', outline: 'none' }}
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                disabled={savingAdvanceId === s.id}
+                                                                onClick={() => handleQuickAdvanceAdd(s)}
+                                                                style={{ padding: '6px 10px', borderRadius: '8px', border: 'none', background: '#D97706', color: '#FFFFFF', fontSize: '12px', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                                                            >
+                                                                {savingAdvanceId === s.id ? '...' : '+ Diya'}
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
                                             <div className="bottom-row">
                                                 <button className="edit-btn" onClick={() => openEditModal(s)} title={L.editStaffDetails}>✏️ {t.edit || L.edit}</button>
                                                 {deleteStaff && !s.is_deleted && (
@@ -2296,14 +2424,14 @@ export default function SmartAttendance() {
                                         </button>
                                     </div>
                                     
-                                    {(sStatus === 'PRESENT' || sStatus === 'HALF_DAY') && (
+                                    {(sStatus === 'PRESENT' || sStatus === 'HALF_DAY' || sStatus === 'PRESENT_1_5') && (
                                         <div className="time-card-box">
                                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                                                 <span style={{ fontSize: '12px', fontWeight: 700, color: '#4338CA', display: 'flex', alignItems: 'center', gap: '5px' }}>
                                                     ⏰ {L.shiftTimings}
                                                 </span>
-                                                <span style={{ fontSize: '10.5px', background: sStatus === 'PRESENT' ? '#DCFCE7' : '#FEF3C7', color: sStatus === 'PRESENT' ? '#166534' : '#92400E', padding: '3px 8px', borderRadius: '12px', fontWeight: 700 }}>
-                                                    {sStatus === 'PRESENT' ? `✓ ${L.present}` : `½ ${L.halfDay}`}
+                                                <span style={{ fontSize: '10.5px', background: sStatus === 'PRESENT' ? '#DCFCE7' : sStatus === 'PRESENT_1_5' ? '#F3E8FF' : '#FEF3C7', color: sStatus === 'PRESENT' ? '#166534' : sStatus === 'PRESENT_1_5' ? '#7C3AED' : '#92400E', padding: '3px 8px', borderRadius: '12px', fontWeight: 700 }}>
+                                                    {sStatus === 'PRESENT' ? `✓ ${L.present}` : sStatus === 'PRESENT_1_5' ? '1.5 Hajri' : `½ ${L.halfDay}`}
                                                 </span>
                                             </div>
                                             
