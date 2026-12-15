@@ -23,6 +23,7 @@ async function ensureStaffSchema(client: any) {
             ADD COLUMN IF NOT EXISTS email VARCHAR(255),
             ADD COLUMN IF NOT EXISTS created_by VARCHAR(255),
             ADD COLUMN IF NOT EXISTS advance NUMERIC DEFAULT 0,
+            ADD COLUMN IF NOT EXISTS advance_history JSONB DEFAULT '[]'::jsonb,
             ADD COLUMN IF NOT EXISTS salary_type VARCHAR(20) DEFAULT 'daily',
             ADD COLUMN IF NOT EXISTS monthly_salary NUMERIC DEFAULT 0,
             ADD COLUMN IF NOT EXISTS photo TEXT,
@@ -68,21 +69,27 @@ export async function POST(req: Request) {
         const userId = session.user.id;
 
         const body = await req.json();
-        const { id, name, phone, role, daily_wage, advance, salary_type, monthly_salary, photo } = body;
+        const { id, name, phone, role, daily_wage, advance, advance_history, salary_type, monthly_salary, photo } = body;
         
         if (!name) {
             return NextResponse.json({ error: 'Name is required' }, { status: 400 });
         }
 
         const staffId = id || uuidv4();
+        const advNum = Number(advance) || 0;
+        const safeHistory = Array.isArray(advance_history)
+            ? advance_history
+            : advNum > 0
+                ? [{ id: uuidv4(), date: new Date().toISOString().split('T')[0], amount: advNum, note: 'Advance', created_at: new Date().toISOString() }]
+                : [];
         
         client = await pool.connect();
         await ensureStaffSchema(client);
 
         await client.query(
-            `INSERT INTO staff (id, name, email, phone, role, daily_wage, advance, created_by, salary_type, monthly_salary, photo) 
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-            [staffId, name, body.email?.trim() || '', phone || '', role || 'Worker', daily_wage || 0, advance || 0, userId, salary_type || 'daily', monthly_salary || 0, photo || null]
+            `INSERT INTO staff (id, name, email, phone, role, daily_wage, advance, advance_history, created_by, salary_type, monthly_salary, photo) 
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12)`,
+            [staffId, name, body.email?.trim() || '', phone || '', role || 'Worker', daily_wage || 0, advNum, JSON.stringify(safeHistory), userId, salary_type || 'daily', monthly_salary || 0, photo || null]
         );
         
         return NextResponse.json({ success: true, id: staffId });
@@ -103,7 +110,7 @@ export async function PUT(req: Request) {
         const userId = session.user.id;
 
         const body = await req.json();
-        const { id, name, phone, role, daily_wage, advance, salary_type, monthly_salary, photo } = body;
+        const { id, name, phone, role, daily_wage, advance, advance_history, salary_type, monthly_salary, photo } = body;
         
         if (!id || !name) {
             return NextResponse.json({ error: 'ID and Name are required' }, { status: 400 });
@@ -111,14 +118,16 @@ export async function PUT(req: Request) {
 
         const client = await pool.connect();
         await client.query('ALTER TABLE staff ADD COLUMN IF NOT EXISTS advance NUMERIC DEFAULT 0');
+        await client.query(`ALTER TABLE staff ADD COLUMN IF NOT EXISTS advance_history JSONB DEFAULT '[]'::jsonb`);
         await client.query('ALTER TABLE staff ADD COLUMN IF NOT EXISTS salary_type VARCHAR(20) DEFAULT \'daily\'');
         await client.query('ALTER TABLE staff ADD COLUMN IF NOT EXISTS monthly_salary NUMERIC DEFAULT 0');
         await client.query('ALTER TABLE staff ADD COLUMN IF NOT EXISTS photo TEXT');
         await client.query('ALTER TABLE staff ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN DEFAULT FALSE');
         
+        const historyJson = Array.isArray(advance_history) ? JSON.stringify(advance_history) : null;
         await client.query(
-            `UPDATE staff SET name = $1, email = $2, phone = $3, role = $4, daily_wage = $5, advance = $6, salary_type = $7, monthly_salary = $8, photo = $9 WHERE id = $10 AND created_by = $11`,
-            [name, body.email?.trim() || '', phone || '', role || 'Worker', daily_wage || 0, advance || 0, salary_type || 'daily', monthly_salary || 0, photo || null, id, userId]
+            `UPDATE staff SET name = $1, email = $2, phone = $3, role = $4, daily_wage = $5, advance = $6, advance_history = COALESCE($7::jsonb, advance_history), salary_type = $8, monthly_salary = $9, photo = $10 WHERE id = $11 AND created_by = $12`,
+            [name, body.email?.trim() || '', phone || '', role || 'Worker', daily_wage || 0, Number(advance) || 0, historyJson, salary_type || 'daily', monthly_salary || 0, photo || null, id, userId]
         );
         
         client.release();

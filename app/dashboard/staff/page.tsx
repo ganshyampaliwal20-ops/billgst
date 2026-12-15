@@ -1133,6 +1133,45 @@ export default function SmartAttendance() {
         } catch (e) { console.error(e); }
     };
 
+    const getStaffAdvanceHistory = (s: any): Array<{ id: string; date: string; amount: number; note?: string; created_at?: string }> => {
+        if (!s) return [];
+        let raw = s.advance_history;
+        if (typeof raw === 'string') {
+            try { raw = JSON.parse(raw); } catch { raw = []; }
+        }
+        const list = Array.isArray(raw)
+            ? raw.filter((item: any) => item && Number(item.amount) > 0)
+            : [];
+        if (list.length > 0) {
+            return [...list].sort((a, b) => new Date(b.date || b.created_at || 0).getTime() - new Date(a.date || a.created_at || 0).getTime());
+        }
+        const legacyAdv = Number(s.advance) || 0;
+        if (legacyAdv > 0) {
+            const fallbackDate = s.created_at ? String(s.created_at).split('T')[0] : selectedDate;
+            return [{ id: 'opening', date: fallbackDate, amount: legacyAdv, note: 'Advance' }];
+        }
+        return [];
+    };
+
+    const getStaffTotalAdvance = (s: any) => {
+        if (!s) return 0;
+        const history = getStaffAdvanceHistory(s);
+        if (history.length > 0) {
+            return history.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+        }
+        return Number(s.advance) || 0;
+    };
+
+    const buildStaffBasePayload = (s: any) => ({
+        name: s.name,
+        phone: s.phone || '',
+        role: s.role || 'Worker',
+        salary_type: s.salary_type || 'daily',
+        daily_wage: Number(s.daily_wage) || 0,
+        monthly_salary: Number(s.monthly_salary) || 0,
+        photo: s.photo || null,
+    });
+
     const handleQuickAdvanceAdd = async (staffMember: any) => {
         const rawVal = quickAdvanceMap[staffMember.id] ?? '';
         const addAmt = parseFloat(rawVal);
@@ -1143,20 +1182,44 @@ export default function SmartAttendance() {
         if (savingAdvanceId === staffMember.id) return;
         setSavingAdvanceId(staffMember.id);
         try {
-            const nextAdvance = (Number(staffMember.advance) || 0) + addAmt;
+            const existingHistory = getStaffAdvanceHistory(staffMember);
+            const newEntry = {
+                id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                date: selectedDate,
+                amount: addAmt,
+                note: 'Advance Diya',
+                created_at: new Date().toISOString(),
+            };
+            const nextHistory = [newEntry, ...existingHistory];
+            const nextAdvance = nextHistory.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
             const res = await updateStaff(staffMember.id, {
-                name: staffMember.name,
-                phone: staffMember.phone || '',
-                role: staffMember.role || 'Worker',
-                salary_type: staffMember.salary_type || 'daily',
-                daily_wage: Number(staffMember.daily_wage) || 0,
-                monthly_salary: Number(staffMember.monthly_salary) || 0,
+                ...buildStaffBasePayload(staffMember),
                 advance: nextAdvance,
-                photo: staffMember.photo || null,
+                advance_history: nextHistory,
             });
             if (res && res.success !== false) {
                 setQuickAdvanceMap(prev => ({ ...prev, [staffMember.id]: '' }));
                 toast.success(`₹${addAmt} Advance add ho gaya (Total: ₹${nextAdvance})`);
+            }
+        } finally {
+            setSavingAdvanceId(null);
+        }
+    };
+
+    const handleDeleteAdvanceEntry = async (staffMember: any, entryId: string) => {
+        if (savingAdvanceId === staffMember.id) return;
+        setSavingAdvanceId(staffMember.id);
+        try {
+            const existingHistory = getStaffAdvanceHistory(staffMember);
+            const nextHistory = existingHistory.filter(item => item.id !== entryId);
+            const nextAdvance = nextHistory.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+            const res = await updateStaff(staffMember.id, {
+                ...buildStaffBasePayload(staffMember),
+                advance: nextAdvance,
+                advance_history: nextHistory,
+            });
+            if (res && res.success !== false) {
+                toast.success(`Advance entry removed (Total: ₹${nextAdvance})`);
             }
         } finally {
             setSavingAdvanceId(null);
@@ -1275,7 +1338,8 @@ export default function SmartAttendance() {
         setNewSalaryType(s.salary_type || 'daily');
         setNewDailyWage(s.daily_wage !== undefined && s.daily_wage !== null ? String(s.daily_wage) : '');
         setNewMonthlySalary(s.monthly_salary !== undefined && s.monthly_salary !== null ? String(s.monthly_salary) : '');
-        setNewAdvance(s.advance !== undefined && s.advance !== null ? String(s.advance) : '');
+        const totAdv = getStaffTotalAdvance(s);
+        setNewAdvance(totAdv > 0 ? String(totAdv) : (s.advance !== undefined && s.advance !== null ? String(s.advance) : ''));
         setPendingPhoto(s.photo || null);
         setIsModalOpen(true);
     };
@@ -1285,6 +1349,36 @@ export default function SmartAttendance() {
         if (isSaving) return;
         setIsSaving(true);
         try {
+            const editedAdvance = Math.max(0, parseFloat(newAdvance) || 0);
+            const existingMember = editingStaffId ? staff?.find((x: any) => x.id === editingStaffId) : null;
+            const existingHistory = existingMember ? getStaffAdvanceHistory(existingMember) : [];
+            const currentSum = existingHistory.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+            let nextHistory = existingHistory;
+            if (editedAdvance === 0) {
+                nextHistory = [];
+            } else if (editedAdvance > currentSum) {
+                nextHistory = [
+                    {
+                        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                        date: selectedDate,
+                        amount: editedAdvance - currentSum,
+                        note: 'Advance',
+                        created_at: new Date().toISOString(),
+                    },
+                    ...existingHistory,
+                ];
+            } else if (editedAdvance < currentSum) {
+                nextHistory = [
+                    {
+                        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                        date: selectedDate,
+                        amount: editedAdvance,
+                        note: 'Adjusted Advance',
+                        created_at: new Date().toISOString(),
+                    },
+                ];
+            }
+
             const staffPayload = {
                 name: newName.trim(),
                 phone: newPhone.trim(),
@@ -1292,7 +1386,8 @@ export default function SmartAttendance() {
                 salary_type: newSalaryType,
                 daily_wage: newSalaryType === 'daily' ? (parseFloat(newDailyWage) || 0) : 0,
                 monthly_salary: newSalaryType === 'monthly' ? (parseFloat(newMonthlySalary) || 0) : 0,
-                advance: parseFloat(newAdvance) || 0,
+                advance: editedAdvance,
+                advance_history: nextHistory,
                 photo: pendingPhoto
             };
 
@@ -1351,8 +1446,8 @@ export default function SmartAttendance() {
             if (r.status === 'LEAVE') l++;
         });
         const gross = Math.round((p * rate) + (h15 * rate * 1.5) + (h * rate * 0.5) + (l * rate));
-        const advance = Number(s?.advance) || 0;
-        return { p, a, h, h15, l, rate, gross, net: gross - advance };
+        const advance = getStaffTotalAdvance(s);
+        return { p, a, h, h15, l, rate, gross, net: gross - advance, advance };
     };
 
     const generateMasterReportPDF = async (action: 'view' | 'share' | 'download' = 'view') => {
@@ -1399,7 +1494,7 @@ export default function SmartAttendance() {
                     `${ds.p + (ds.h15 * 1.5) + (ds.h * 0.5) + ds.l}`,
                     member.salary_type === 'monthly' ? `Rs.${member.monthly_salary}/mo` : `Rs.${ds.rate}/d`,
                     `Rs.${ds.gross}`,
-                    `Rs.${Number(member.advance) || 0}`,
+                    `Rs.${ds.advance}`,
                     `Rs.${ds.net}`
                 ]);
             } else {
@@ -1413,7 +1508,7 @@ export default function SmartAttendance() {
                     `${ds.p + (ds.h*0.5) + ds.l}`,
                     member.salary_type === 'monthly' ? `Rs.${member.monthly_salary}/mo` : `Rs.${ds.rate}/d`,
                     `Rs.${ds.gross}`,
-                    `Rs.${Number(member.advance) || 0}`,
+                    `Rs.${ds.advance}`,
                     `Rs.${ds.net}`
                 ]);
             }
@@ -1459,6 +1554,7 @@ export default function SmartAttendance() {
 
     const generateSalarySlipPDF = async (action: 'view' | 'share' | 'download' = 'view') => {
         if (!selectedStaff) return;
+        const targetStaff = staff?.find((x: any) => x.id === selectedStaff.id) || selectedStaff;
         const { default: jsPDF } = await import('jspdf');
         const { default: autoTable } = await import('jspdf-autotable');
         const { drawFreeBranding } = await import('../../../lib/pdf-generator');
@@ -1487,16 +1583,17 @@ export default function SmartAttendance() {
         doc.setFontSize(14); doc.setTextColor(0, 0, 0);
         doc.text('Staff Details', 14, 50);
         
-        const ds = getStats(selectedStaff.id);
+        const ds = getStats(targetStaff.id);
+        const advHistory = getStaffAdvanceHistory(targetStaff);
         autoTable(doc, {
             startY: 55,
             theme: 'plain',
             body: [
-                ['Name', selectedStaff.name],
-                ['Role', selectedStaff.role || 'Worker'],
-                ['Phone', selectedStaff.phone || '-'],
-                ['Salary Type', selectedStaff.salary_type === 'monthly' ? 'Monthly' : 'Daily'],
-                [selectedStaff.salary_type === 'monthly' ? 'Monthly Salary' : 'Daily Wage', selectedStaff.salary_type === 'monthly' ? `Rs. ${selectedStaff.monthly_salary}` : `Rs. ${ds.rate}`],
+                ['Name', targetStaff.name],
+                ['Role', targetStaff.role || 'Worker'],
+                ['Phone', targetStaff.phone || '-'],
+                ['Salary Type', targetStaff.salary_type === 'monthly' ? 'Monthly' : 'Daily'],
+                [targetStaff.salary_type === 'monthly' ? 'Monthly Salary' : 'Daily Wage', targetStaff.salary_type === 'monthly' ? `Rs. ${targetStaff.monthly_salary}` : `Rs. ${ds.rate}`],
             ],
             styles: { fontSize: 11, cellPadding: 2 }
         });
@@ -1526,13 +1623,38 @@ export default function SmartAttendance() {
             head: [['Description', 'Amount']],
             body: [
                 ['Gross Salary (Based on presence)', `Rs. ${ds.gross}`],
-                ['Advance / Deductions', ds.net < ds.gross ? `Rs. ${ds.gross - ds.net}` : `Rs. ${Number(selectedStaff.advance) || 0}`],
+                ['Advance / Deductions', `Rs. ${ds.advance}`],
             ],
             foot: [['Net Payable', `Rs. ${ds.net}`]],
             theme: 'grid',
             headStyles: { fillColor: [91, 61, 245] },
             footStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' }
         });
+
+        if (advHistory.length > 0) {
+            const advY = (doc as any).lastAutoTable.finalY || 170;
+            doc.setFontSize(14);
+            doc.setTextColor(0, 0, 0);
+            doc.text('Advance Payment History (Date-wise)', 14, advY + 14);
+            const advRows = [...advHistory]
+                .sort((a, b) => new Date(a.date || 0).getTime() - new Date(b.date || 0).getTime())
+                .map((item) => {
+                    const dt = item.date ? new Date(item.date) : null;
+                    const dtLabel = dt && !Number.isNaN(dt.getTime())
+                        ? `${dt.getDate()} ${dt.toLocaleString('default', { month: 'short', year: 'numeric' })}`
+                        : (item.date || '-');
+                    return [dtLabel, item.note || 'Advance Diya', `Rs. ${Number(item.amount) || 0}`];
+                });
+            autoTable(doc, {
+                startY: advY + 19,
+                head: [['Date', 'Note', 'Amount']],
+                body: advRows,
+                foot: [['Total Advance', '', `Rs. ${ds.advance}`]],
+                theme: 'grid',
+                headStyles: { fillColor: [217, 119, 6] },
+                footStyles: { fillColor: [254, 243, 199], textColor: [146, 64, 14], fontStyle: 'bold' }
+            });
+        }
 
         // Add daily breakdown
         const dailyY = (doc as any).lastAutoTable.finalY || 195;
@@ -1541,7 +1663,7 @@ export default function SmartAttendance() {
         doc.text('Daily Attendance Breakdown', 14, dailyY + 15);
 
         const currentMonthRecords = attendance?.filter((a: any) => 
-            a.staff_id === selectedStaff.id && 
+            a.staff_id === targetStaff.id && 
             a.date.startsWith(`${currentMonth.getFullYear()}-${String(currentMonth.getMonth()+1).padStart(2,'0')}`)
         ) || [];
 
@@ -2192,40 +2314,50 @@ export default function SmartAttendance() {
                                                     </>
                                                 )}
                                             </div>
-                                            {isAshishAccount && (
-                                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '12px', padding: '8px 10px', marginBottom: '10px' }}>
-                                                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                                                        <span style={{ fontSize: '10px', fontWeight: 700, color: '#B45309', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-                                                            {L.advance} Diya
-                                                        </span>
-                                                        <span style={{ fontSize: '14px', fontWeight: 800, color: '#92400E' }}>
-                                                            ₹{Number(s.advance) || 0}
-                                                        </span>
-                                                    </div>
-                                                    {!s.is_deleted && (
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                                            <input
-                                                                type="number"
-                                                                min="0"
-                                                                inputMode="numeric"
-                                                                placeholder="₹ Add"
-                                                                value={quickAdvanceMap[s.id] ?? ''}
-                                                                onChange={(e) => setQuickAdvanceMap(prev => ({ ...prev, [s.id]: e.target.value }))}
-                                                                onKeyDown={(e) => { if (e.key === 'Enter') handleQuickAdvanceAdd(s); }}
-                                                                style={{ width: '82px', padding: '6px 8px', borderRadius: '8px', border: '1px solid #FCD34D', background: '#FFFFFF', fontSize: '12.5px', fontWeight: 700, color: '#1E1B3A', outline: 'none' }}
-                                                            />
-                                                            <button
-                                                                type="button"
-                                                                disabled={savingAdvanceId === s.id}
-                                                                onClick={() => handleQuickAdvanceAdd(s)}
-                                                                style={{ padding: '6px 10px', borderRadius: '8px', border: 'none', background: '#D97706', color: '#FFFFFF', fontSize: '12px', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
-                                                            >
-                                                                {savingAdvanceId === s.id ? '...' : '+ Diya'}
-                                                            </button>
+                                            {isAshishAccount && (() => {
+                                                const totalAdv = getStaffTotalAdvance(s);
+                                                const advHist = getStaffAdvanceHistory(s);
+                                                const lastAdv = advHist[0];
+                                                return (
+                                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '12px', padding: '8px 10px', marginBottom: '10px' }}>
+                                                        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                                                            <span style={{ fontSize: '10px', fontWeight: 700, color: '#B45309', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                                                                {L.advance} Diya
+                                                            </span>
+                                                            <span style={{ fontSize: '14px', fontWeight: 800, color: '#92400E' }}>
+                                                                ₹{totalAdv}
+                                                            </span>
+                                                            {lastAdv && (
+                                                                <span style={{ fontSize: '10px', color: '#B45309', fontWeight: 600 }}>
+                                                                    {new Date(lastAdv.date).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short' })}: ₹{lastAdv.amount}
+                                                                </span>
+                                                            )}
                                                         </div>
-                                                    )}
-                                                </div>
-                                            )}
+                                                        {!s.is_deleted && (
+                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                                <input
+                                                                    type="number"
+                                                                    min="0"
+                                                                    inputMode="numeric"
+                                                                    placeholder="₹ Add"
+                                                                    value={quickAdvanceMap[s.id] ?? ''}
+                                                                    onChange={(e) => setQuickAdvanceMap(prev => ({ ...prev, [s.id]: e.target.value }))}
+                                                                    onKeyDown={(e) => { if (e.key === 'Enter') handleQuickAdvanceAdd(s); }}
+                                                                    style={{ width: '82px', padding: '6px 8px', borderRadius: '8px', border: '1px solid #FCD34D', background: '#FFFFFF', fontSize: '12.5px', fontWeight: 700, color: '#1E1B3A', outline: 'none' }}
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={savingAdvanceId === s.id}
+                                                                    onClick={() => handleQuickAdvanceAdd(s)}
+                                                                    style={{ padding: '6px 10px', borderRadius: '8px', border: 'none', background: '#D97706', color: '#FFFFFF', fontSize: '12px', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                                                                >
+                                                                    {savingAdvanceId === s.id ? '...' : '+ Diya'}
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })()}
                                             <div className="bottom-row">
                                                 <button className="edit-btn" onClick={() => openEditModal(s)} title={L.editStaffDetails}>✏️ {t.edit || L.edit}</button>
                                                 {deleteStaff && !s.is_deleted && (
@@ -2385,20 +2517,23 @@ export default function SmartAttendance() {
                         <div className="modal" onClick={e => e.stopPropagation()}>
                             <div className="modal-handle"></div>
                             {selectedStaff && (() => {
-                                const sRecord = attendance?.find((a: any) => a.staff_id === selectedStaff.id && a.date === selectedDate);
+                                const liveSelected = staff?.find((x: any) => x.id === selectedStaff.id) || selectedStaff;
+                                const sRecord = attendance?.find((a: any) => a.staff_id === liveSelected.id && a.date === selectedDate);
                                 const sStatus = sRecord?.status;
+                                const totalAdv = getStaffTotalAdvance(liveSelected);
+                                const advHistory = getStaffAdvanceHistory(liveSelected);
                                 return (
                                 <>
                                     <div style={{ display:'flex', gap:'12px', alignItems:'center', justifyContent:'space-between', marginBottom:'16px' }}>
                                         <div style={{ display:'flex', gap:'12px', alignItems:'center' }}>
                                             <div className="avatar-ring" style={{'--ring-color':'var(--primary)', '--ring-pct':'100%', width:'48px', height:'48px'} as any}>
                                                 <div className="avatar-inner" style={{width:'100%', height:'100%'}}>
-                                                    {selectedStaff.photo ? <img src={selectedStaff.photo} /> : initials(selectedStaff.name)}
+                                                    {liveSelected.photo ? <img src={liveSelected.photo} /> : initials(liveSelected.name)}
                                                 </div>
                                             </div>
                                             <div>
-                                                <div style={{fontWeight:600, fontSize:'16px'}}>{selectedStaff.name}</div>
-                                                <div style={{fontSize:'12px', color:'var(--ink-soft)'}}>{translateRole(selectedStaff.role || 'Worker')} {selectedStaff.phone ? `• 📞 ${selectedStaff.phone}` : ''}</div>
+                                                <div style={{fontWeight:600, fontSize:'16px'}}>{liveSelected.name}</div>
+                                                <div style={{fontSize:'12px', color:'var(--ink-soft)'}}>{translateRole(liveSelected.role || 'Worker')} {liveSelected.phone ? `• 📞 ${liveSelected.phone}` : ''}</div>
                                             </div>
                                         </div>
                                         <button 
@@ -2417,7 +2552,7 @@ export default function SmartAttendance() {
                                             }}
                                             onClick={() => {
                                                 setIsDetailOpen(false);
-                                                openEditModal(selectedStaff);
+                                                openEditModal(liveSelected);
                                             }}
                                         >
                                             ✏️ {t.edit || L.edit}
@@ -2445,7 +2580,7 @@ export default function SmartAttendance() {
                                                         type="time" 
                                                         className="time-input-field"
                                                         value={sRecord?.in_time || ''} 
-                                                        onChange={(e) => handleSetAtt(selectedStaff.id, sStatus, e.target.value, undefined, undefined)} 
+                                                        onChange={(e) => handleSetAtt(liveSelected.id, sStatus, e.target.value, undefined, undefined)} 
                                                         title={L.inTimeTitle}
                                                     />
                                                 </div>
@@ -2459,7 +2594,7 @@ export default function SmartAttendance() {
                                                         type="time" 
                                                         className="time-input-field"
                                                         value={sRecord?.out_time || ''} 
-                                                        onChange={(e) => handleSetAtt(selectedStaff.id, sStatus, undefined, e.target.value, undefined)} 
+                                                        onChange={(e) => handleSetAtt(liveSelected.id, sStatus, undefined, e.target.value, undefined)} 
                                                         title={L.outTimeTitle}
                                                     />
                                                 </div>
@@ -2475,32 +2610,96 @@ export default function SmartAttendance() {
                                                     className="note-input"
                                                     placeholder={L.notePlaceholder} 
                                                     defaultValue={sRecord?.note || ''} 
-                                                    onBlur={(e) => { if(e.target.value !== sRecord?.note) handleSetAtt(selectedStaff.id, sStatus, undefined, undefined, e.target.value) }} 
+                                                    onBlur={(e) => { if(e.target.value !== sRecord?.note) handleSetAtt(liveSelected.id, sStatus, undefined, undefined, e.target.value) }} 
                                                 />
                                             </div>
                                         </div>
                                     )}
 
-                                    <div style={{background:'var(--card)', border:'1px solid var(--line)', borderRadius:'12px', padding:'12px', marginBottom:'16px'}}>
+                                    <div style={{background:'var(--card)', border:'1px solid var(--line)', borderRadius:'12px', padding:'12px', marginBottom:'12px'}}>
                                         <div style={{display:'flex', justifyContent:'space-between', marginBottom:'8px'}}>
                                             <span style={{fontSize:'12px', color:'var(--ink-soft)'}}>{L.salaryType}</span>
-                                            <span style={{fontWeight:600}}>{selectedStaff.salary_type === 'monthly' ? L.monthly : L.daily}</span>
+                                            <span style={{fontWeight:600}}>{liveSelected.salary_type === 'monthly' ? L.monthly : L.daily}</span>
                                         </div>
                                         <div style={{display:'flex', justifyContent:'space-between', marginBottom:'8px'}}>
-                                            <span style={{fontSize:'12px', color:'var(--ink-soft)'}}>{selectedStaff.salary_type === 'monthly' ? L.monthlySalary : L.dailyWage}</span>
-                                            <span style={{fontWeight:600}}>₹{selectedStaff.salary_type === 'monthly' ? (selectedStaff.monthly_salary || 0) : (selectedStaff.daily_wage || 0)}</span>
+                                            <span style={{fontSize:'12px', color:'var(--ink-soft)'}}>{liveSelected.salary_type === 'monthly' ? L.monthlySalary : L.dailyWage}</span>
+                                            <span style={{fontWeight:600}}>₹{liveSelected.salary_type === 'monthly' ? (liveSelected.monthly_salary || 0) : (liveSelected.daily_wage || 0)}</span>
                                         </div>
-                                        <div style={{display:'flex', justifyContent:'space-between', marginBottom: selectedStaff.phone ? '8px' : '0'}}>
+                                        <div style={{display:'flex', justifyContent:'space-between', marginBottom: liveSelected.phone ? '8px' : '0'}}>
                                             <span style={{fontSize:'12px', color:'var(--ink-soft)'}}>{L.advance}</span>
-                                            <span style={{fontWeight:600, color:'var(--half)'}}>₹{selectedStaff.advance || 0}</span>
+                                            <span style={{fontWeight:700, color:'var(--half)'}}>₹{totalAdv}</span>
                                         </div>
-                                        {selectedStaff.phone && (
+                                        {liveSelected.phone && (
                                             <div style={{display:'flex', justifyContent:'space-between'}}>
                                                 <span style={{fontSize:'12px', color:'var(--ink-soft)'}}>{t.phone || L.phone}</span>
-                                                <span style={{fontWeight:600}}>{selectedStaff.phone}</span>
+                                                <span style={{fontWeight:600}}>{liveSelected.phone}</span>
                                             </div>
                                         )}
                                     </div>
+
+                                    {(isAshishAccount || advHistory.length > 0) && (
+                                        <div style={{ background:'#FFFBEB', border:'1px solid #FDE68A', borderRadius:'12px', padding:'10px 12px', marginBottom:'14px' }}>
+                                            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom: advHistory.length > 0 ? '8px' : '0' }}>
+                                                <span style={{ fontSize:'12px', fontWeight:700, color:'#92400E' }}>
+                                                    💰 Advance History ({dateLabel})
+                                                </span>
+                                                <span style={{ fontSize:'12.5px', fontWeight:800, color:'#B45309' }}>
+                                                    Total: ₹{totalAdv}
+                                                </span>
+                                            </div>
+                                            {isAshishAccount && !liveSelected.is_deleted && (
+                                                <div style={{ display:'flex', gap:'6px', marginBottom: advHistory.length > 0 ? '8px' : '0' }}>
+                                                    <input
+                                                        type="number"
+                                                        min="0"
+                                                        inputMode="numeric"
+                                                        placeholder="₹ Advance amount"
+                                                        value={quickAdvanceMap[liveSelected.id] ?? ''}
+                                                        onChange={(e) => setQuickAdvanceMap(prev => ({ ...prev, [liveSelected.id]: e.target.value }))}
+                                                        onKeyDown={(e) => { if (e.key === 'Enter') handleQuickAdvanceAdd(liveSelected); }}
+                                                        style={{ flex: 1, padding: '7px 10px', borderRadius: '8px', border: '1px solid #FCD34D', background: '#FFFFFF', fontSize: '12.5px', fontWeight: 700, color: '#1E1B3A', outline: 'none' }}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        disabled={savingAdvanceId === liveSelected.id}
+                                                        onClick={() => handleQuickAdvanceAdd(liveSelected)}
+                                                        style={{ padding: '7px 12px', borderRadius: '8px', border: 'none', background: '#D97706', color: '#FFFFFF', fontSize: '12px', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                                                    >
+                                                        {savingAdvanceId === liveSelected.id ? '...' : '+ Diya'}
+                                                    </button>
+                                                </div>
+                                            )}
+                                            {advHistory.length > 0 && (
+                                                <div style={{ maxHeight:'120px', overflowY:'auto', display:'flex', flexDirection:'column', gap:'5px' }}>
+                                                    {advHistory.map((item) => {
+                                                        const dt = item.date ? new Date(item.date) : null;
+                                                        const dtText = dt && !Number.isNaN(dt.getTime())
+                                                            ? dt.toLocaleDateString(dateLocale, { day:'2-digit', month:'short', year:'numeric' })
+                                                            : (item.date || '-');
+                                                        return (
+                                                            <div key={item.id} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', background:'#FFFFFF', border:'1px solid #FDE68A', borderRadius:'8px', padding:'6px 8px', fontSize:'12px' }}>
+                                                                <span style={{ color:'#78350F', fontWeight:600 }}>{dtText}</span>
+                                                                <div style={{ display:'flex', alignItems:'center', gap:'8px' }}>
+                                                                    <span style={{ color:'#B45309', fontWeight:800 }}>₹{Number(item.amount) || 0}</span>
+                                                                    {!liveSelected.is_deleted && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => handleDeleteAdvanceEntry(liveSelected, item.id)}
+                                                                            style={{ background:'none', border:'none', color:'#DC2626', cursor:'pointer', fontSize:'12px', padding:'0 2px' }}
+                                                                            title="Delete Advance Entry"
+                                                                        >
+                                                                            🗑
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
                                     <div className="modal-actions">
                                         <button className="btn-secondary" onClick={() => setIsDetailOpen(false)}>{t.close || L.close}</button>
                                         <button 
@@ -2508,7 +2707,7 @@ export default function SmartAttendance() {
                                             style={{ background: '#F0EBFF', color: 'var(--primary)', borderColor: '#D6C7FF' }}
                                             onClick={() => {
                                                 setIsDetailOpen(false);
-                                                openEditModal(selectedStaff);
+                                                openEditModal(liveSelected);
                                             }}
                                         >
                                             ✏️ {L.editStaff}
