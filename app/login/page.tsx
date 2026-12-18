@@ -1,11 +1,19 @@
 'use client';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { signIn } from 'next-auth/react';
 
 export default function LoginPage() {
     const router = useRouter();
 
     useEffect(() => {
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('google') === '1') {
+                signIn('google', { callbackUrl: '/dashboard' });
+                return;
+            }
+        }
         // Fallback or explicit routing redirects to the main landing page
         // which now handles authentication through modals
         router.replace('/?login=true');
