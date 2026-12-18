@@ -67,8 +67,9 @@ export async function POST(req: Request) {
 
             const emailSent = await sendEmail(
                 email,
-                'BillGST - Your OTP Code',
-                emailHtml
+                `BillGST OTP: ${otp} (Valid 10 mins)`,
+                emailHtml,
+                `Your BillGST verification OTP is ${otp}. This code will expire in 10 minutes.`
             );
 
             if (!emailSent) {

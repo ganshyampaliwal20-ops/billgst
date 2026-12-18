@@ -398,11 +398,6 @@ export default function LandingPage() {
   const [loginData, setLoginData] = useState({ email: '', password: '' });
   const [signupData, setSignupData] = useState({ name: '', email: '', password: '', refCode: '' });
 
-  // OTP States
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpValue, setOtpValue] = useState('');
-  const [otpCooldown, setOtpCooldown] = useState(0);
-
   // Load saved language from localStorage on mount
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -450,50 +445,6 @@ export default function LandingPage() {
     }
   }, [status, router]);
 
-  // OTP cooldown timer
-  useEffect(() => {
-    if (otpCooldown <= 0) return;
-    const timer = setTimeout(() => setOtpCooldown(otpCooldown - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [otpCooldown]);
-
-  // Send OTP function
-  const sendOtp = async () => {
-    if (!signupData.name) {
-      toast.error('Please enter your name');
-      return;
-    }
-    if (!signupData.email || !signupData.email.includes('@')) {
-      toast.error('Please enter a valid email address');
-      return;
-    }
-    if (!signupData.password || signupData.password.length < 6) {
-      toast.error('Password must be at least 6 characters');
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const res = await fetch('/api/auth/send-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: signupData.email })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setOtpSent(true);
-        setOtpCooldown(60);
-        toast.success('OTP sent to your email!');
-      } else {
-        toast.error(data.error || 'Failed to send OTP');
-      }
-    } catch {
-      toast.error('Something went wrong');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const doLogin = async () => {
     if (!loginData.email || !loginData.email.includes('@')) {
       toast.error('Please enter a valid email address');
@@ -525,16 +476,16 @@ export default function LandingPage() {
   };
 
   const doSignup = async () => {
+    if (!signupData.name.trim()) {
+      toast.error(lang === 'en' ? 'Please enter your full name' : 'कृपया अपना पूरा नाम डालें');
+      return;
+    }
     if (!signupData.email || !signupData.email.includes('@')) {
-      toast.error('Please enter a valid email address');
+      toast.error(lang === 'en' ? 'Please enter a valid email address' : 'कृपया सही ईमेल एड्रेस डालें');
       return;
     }
     if (!signupData.password || signupData.password.length < 6) {
-      toast.error('Password must be at least 6 characters');
-      return;
-    }
-    if (!otpValue || otpValue.length !== 6) {
-      toast.error('Please enter the 6-digit OTP');
+      toast.error(lang === 'en' ? 'Password must be at least 6 characters' : 'पासवर्ड कम से कम 6 अक्षर का होना चाहिए');
       return;
     }
 
@@ -544,24 +495,27 @@ export default function LandingPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: signupData.name || 'User',
-          email: signupData.email,
+          name: signupData.name.trim(),
+          email: signupData.email.trim(),
           password: signupData.password,
-          refCode: signupData.refCode,
-          otp: otpValue
+          refCode: signupData.refCode
         })
       });
       const data = await res.json();
       if (res.ok) {
-        toast.success('Account created! Logging in...');
-        setOtpSent(false);
-        setOtpValue('');
-        await signIn('credentials', {
+        toast.success(t("regdone", "अकाउंट बन गया! लॉगिन हो रहा है..."));
+        const loginRes = await signIn('credentials', {
           redirect: false,
-          email: signupData.email,
+          email: signupData.email.trim(),
           password: signupData.password
         });
-        router.push('/dashboard');
+        if (loginRes?.error) {
+          setActiveTab('login');
+          setLoginData({ email: signupData.email.trim(), password: '' });
+          toast.success(lang === 'en' ? 'Account created! Please sign in.' : 'अकाउंट बन गया! अब लॉगिन करें।');
+        } else {
+          router.push('/dashboard');
+        }
       } else {
         toast.error(data.error || 'Registration failed');
       }
@@ -578,7 +532,7 @@ export default function LandingPage() {
   };
 
   return (
-    <div id="landing-page">
+    <div id="landing-page" suppressHydrationWarning>
       <nav>
         <div className="nav-row">
           <div className="brand"><img src="/logo.png" alt="BillGST Logo" style={{ height: '42px', width: 'auto', objectFit: 'contain' }} /><span className="brand-name">BillGST</span></div>
@@ -741,58 +695,20 @@ export default function LandingPage() {
               {activeTab === 'register' && (
                 <div className="panel active">
                   <h3>{t("rh", "60 सेकंड में सेटअप करें 🏪")}</h3><p>{t("rhs", "कोई क्रेडिट कार्ड नहीं चाहिए")}</p>
-                  {!otpSent ? (
-                    <div>
-                      <label>{t("ln", "पूरा नाम")}</label>
-                      <input type="text" value={signupData.name} onChange={e => setSignupData({ ...signupData, name: e.target.value })} />
-                      <label>{t("le", "ईमेल एड्रेस")}</label>
-                      <input type="email" placeholder="you@example.com" value={signupData.email} onChange={e => setSignupData({ ...signupData, email: e.target.value })} />
-                      <label>{lang === 'en' ? 'Create New Password' : 'नया पासवर्ड बनाएं (Create Password)'}</label>
-                      <input type="password" placeholder={lang === 'en' ? 'Set a new password (min 6 chars)' : 'अपना नया पासवर्ड बनाएं (कम से कम 6 अक्षर)'} value={signupData.password} onChange={e => setSignupData({ ...signupData, password: e.target.value })} />
-                      <button className="btn btn-solid" style={{ width: '100%', justifyContent: 'center', border: 'none', fontFamily: 'inherit', fontSize: '.92rem', cursor: 'pointer' }} onClick={sendOtp} disabled={isLoading}>
-                        {isLoading ? "..." : t("br", "OTP भेजें")}
-                      </button>
-                    </div>
-                  ) : (
-                    <div>
-                      <p style={{ fontSize: '.86rem', color: 'var(--ink-soft)', marginBottom: '10px' }}>{t("otpsent", "OTP आपके ईमेल पर भेज दिया गया है ✅")}</p>
-
-                      {/* Spam folder warning */}
-                      <div style={{
-                        background: 'linear-gradient(135deg, rgba(255,193,7,0.12), rgba(255,152,0,0.08))',
-                        border: '1px solid rgba(255,193,7,0.4)',
-                        borderRadius: '10px',
-                        padding: '10px 14px',
-                        marginBottom: '14px',
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: '8px'
-                      }}>
-                        <span style={{ fontSize: '1.1rem', marginTop: '1px', flexShrink: 0 }}>📩</span>
-                        <div>
-                          <p style={{ fontSize: '.82rem', color: '#b45309', margin: 0, fontWeight: 600, lineHeight: 1.4 }}>
-                            {t("spam_title", "OTP नहीं मिला?")}
-                          </p>
-                          <p style={{ fontSize: '.79rem', color: '#92400e', margin: '3px 0 0 0', lineHeight: 1.5 }}>
-                            {t("spam_msg", "अपना Spam / Junk folder जरूर चेक करें। कभी-कभी OTP वहाँ चला जाता है।")}
-                          </p>
-                        </div>
-                      </div>
-
-                      <label>{t("lotp", "OTP डालें")}</label>
-                      <input type="text" maxLength={6} placeholder="6-digit OTP" value={otpValue} onChange={e => setOtpValue(e.target.value)} />
-                      <button className="btn btn-solid" style={{ width: '100%', justifyContent: 'center', border: 'none', fontFamily: 'inherit', fontSize: '.92rem', cursor: 'pointer' }} onClick={doSignup} disabled={isLoading || otpValue.length !== 6}>
-                        {isLoading ? "..." : t("bv", "वेरिफाई करें और अकाउंट बनाएं")}
-                      </button>
-                      <p style={{ fontSize: '.8rem', color: 'var(--ink-soft)', marginTop: '12px', textAlign: 'center' }}>
-                        {otpCooldown > 0 ? (
-                          <span style={{ color: 'var(--ink-soft)' }}>{otpCooldown}s</span>
-                        ) : (
-                          <a href="#" onClick={(e) => { e.preventDefault(); sendOtp(); }} style={{ color: 'var(--primary-2)' }}>{t("resend", "OTP दोबारा भेजें")}</a>
-                        )}
-                      </p>
-                    </div>
-                  )}
+                  <div>
+                    <label>{t("ln", "पूरा नाम")}</label>
+                    <input type="text" placeholder={lang === 'en' ? 'Your full name' : 'आपका पूरा नाम'} value={signupData.name} onChange={e => setSignupData({ ...signupData, name: e.target.value })} />
+                    <label>{t("le", "ईमेल एड्रेस")}</label>
+                    <input type="email" placeholder="you@example.com" value={signupData.email} onChange={e => setSignupData({ ...signupData, email: e.target.value })} />
+                    <label>{lang === 'en' ? 'Create New Password' : 'नया पासवर्ड बनाएं (Create Password)'}</label>
+                    <input type="password" placeholder={lang === 'en' ? 'Set a new password (min 6 chars)' : 'अपना नया पासवर्ड बनाएं (कम से कम 6 अक्षर)'} value={signupData.password} onChange={e => setSignupData({ ...signupData, password: e.target.value })} />
+                    <button className="btn btn-solid" style={{ width: '100%', justifyContent: 'center', border: 'none', fontFamily: 'inherit', fontSize: '.92rem', cursor: 'pointer' }} onClick={doSignup} disabled={isLoading}>
+                      {isLoading ? "..." : t("reg_btn", lang === 'en' ? "Create Free Account" : "फ्री अकाउंट बनाएं →")}
+                    </button>
+                    <p style={{ fontSize: '.78rem', color: 'var(--ink-soft)', marginTop: '10px', textAlign: 'center' }}>
+                      {lang === 'en' ? 'Instant access — no OTP needed!' : 'बिना किसी OTP झंझट के तुरंत शुरू करें!'}
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
@@ -823,7 +739,7 @@ export default function LandingPage() {
             <div><h4>{t("fp", "प्रोडक्ट")}</h4><a href="#features">{t("nl1", "फीचर्स")}</a><Link href="/free-gst-billing-software">Free GST Billing Software</Link><Link href="/voice-billing">{t("fvai", "वॉइस बिलिंग एआई")}</Link><Link href="/vyapar-alternative">Vyapar Alternative Free</Link></div>
             <div><h4>{t("fc", "कंपनी")}</h4><Link href="/blog">Blog &amp; GST Guides</Link><Link href="/about">{t("fabout", "हमारे बारे में")}</Link><a href="https://wa.me/917498571873">{t("fcontact", "संपर्क करें")}</a><Link href="/privacy">{t("fpriv", "प्राइवेसी पॉलिसी")}</Link></div>
           </div>
-          <div className="foot-bottom"><span>© 2026 Ayana Enterprises</span><span>{t("fmade", "Made in 🇮🇳 India")}</span></div>
+          <div className="foot-bottom"><span>© 2026 Billgst </span><span>{t("fmade", "Made in 🇮🇳 India")}</span></div>
         </div>
       </footer>
     </div>

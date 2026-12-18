@@ -23,30 +23,32 @@ export async function POST(request) {
             );
         }
 
-        // Verify OTP
-        if (!otp) {
+        if (String(password).length < 6) {
             return NextResponse.json(
-                { error: 'OTP is required' },
+                { error: 'Password must be at least 6 characters' },
                 { status: 400 }
             );
         }
 
-        const otpRes = await pool.query(
-            'SELECT * FROM otp_verifications WHERE LOWER(email) = LOWER($1) AND otp = $2 AND verified = false AND expires_at > NOW() ORDER BY created_at DESC LIMIT 1',
-            [email, otp]
-        );
+        // Verify OTP only when provided (allows instant friction-free signup while supporting legacy clients)
+        if (otp) {
+            const otpRes = await pool.query(
+                'SELECT * FROM otp_verifications WHERE LOWER(email) = LOWER($1) AND otp = $2 AND verified = false AND expires_at > NOW() ORDER BY created_at DESC LIMIT 1',
+                [email, otp]
+            );
 
-        if (otpRes.rows.length === 0) {
-            return NextResponse.json(
-                { error: 'Invalid or expired OTP' },
-                { status: 400 }
+            if (otpRes.rows.length === 0) {
+                return NextResponse.json(
+                    { error: 'Invalid or expired OTP' },
+                    { status: 400 }
+                );
+            }
+
+            await pool.query(
+                'UPDATE otp_verifications SET verified = true WHERE id = $1',
+                [otpRes.rows[0].id]
             );
         }
-
-        await pool.query(
-            'UPDATE otp_verifications SET verified = true WHERE id = $1',
-            [otpRes.rows[0].id]
-        );
 
         // Check if user already exists
         const existingUser = await pool.query(
