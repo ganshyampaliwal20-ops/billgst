@@ -1,20 +1,25 @@
-'use client';
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense } from 'react';
+import type { Metadata } from 'next';
+import RegisterClient from './RegisterClient';
+
+export const metadata: Metadata = {
+    title: 'Register Free — BillGST | Free GST Billing & AI Voice Billing App',
+    description: 'Create your free BillGST account in 60 seconds. Start GST invoicing, AI voice billing, WhatsApp PDF sharing, stock alerts, and GSTR-1/3B reports.',
+    alternates: {
+        canonical: 'https://billgst.in/register',
+    },
+};
 
 export default function RegisterPage() {
-    const router = useRouter();
-
-    useEffect(() => {
-        // Fallback or explicit routing redirects to the main landing page
-        // which now handles authentication through modals
-        router.replace('/?signup=true');
-    }, [router]);
-
     return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50">
-            <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent flex items-center justify-center rounded-full animate-spin"></div>
-        </div>
+        <Suspense
+            fallback={
+                <div className="min-h-screen flex items-center justify-center bg-slate-950">
+                    <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+                </div>
+            }
+        >
+            <RegisterClient />
+        </Suspense>
     );
 }
-

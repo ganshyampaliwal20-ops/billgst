@@ -6,12 +6,13 @@ import Link from 'next/link';
 import { useSession, signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
+import { trackEvent } from '@/lib/analytics';
 import './landing.css';
 
 const TRANSLATIONS: Record<string, Record<string, string>> = {
   en: {
     nl1: "Features", nl2: "GST Returns", nl3: "Reviews", nl4: "FAQ", nav_login: "Log In", nav_register: "Register Free",
-    badge: "For shops and homes both", h1: 'Free Billing, Expense Tracking<br>& <span class="hl">Online Shop</span> App',
+    badge: "For shops and homes both", h1: 'Free GST Billing & <span class="hl">AI Voice Billing</span> App',
     sub: "Track daily home expenses, manage stock, build an online shop and mark attendance — start free, grow with smart AI features.",
     protag: "Smart Feature", cta_main: "Register Free →", cta_sec: "See Features", i1: "GST Billing", i2: "Voice AI",
     i3: "WhatsApp PDF", i4: "Camera → Stock", i5: "Low Stock Alert", i6: "Expiry Alert", i7: "Attendance", i8: "Expenses",
@@ -391,7 +392,7 @@ export default function LandingPage() {
 
   // UI States
   const [lang, setLang] = useState('en');
-  const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
+  const [activeTab, setActiveTab] = useState<'login' | 'register'>('register');
   const [isLoading, setIsLoading] = useState(false);
 
   // Form States
@@ -459,6 +460,7 @@ export default function LandingPage() {
 
   const doGoogleLogin = async () => {
     setIsLoading(true);
+    trackEvent('google_auth_click', { source: 'landing', tab: activeTab });
     try {
       await signIn('google', { callbackUrl: '/dashboard' });
     } catch {
@@ -527,8 +529,10 @@ export default function LandingPage() {
       if (res.ok) {
         setOtpSent(true);
         setOtpCooldown(60);
+        trackEvent('otp_sent', { source: 'landing' });
         toast.success(lang === 'en' ? 'OTP sent! Check notification or Gmail Spam folder.' : 'OTP भेज दिया गया! ऊपर Notification या Gmail (Spam) चेक करें।');
       } else {
+        trackEvent('otp_send_failed', { source: 'landing', reason: data.error || 'unknown' });
         toast.error(data.error || 'Failed to send OTP');
       }
     } catch {
@@ -558,6 +562,7 @@ export default function LandingPage() {
       if (result?.error) {
         toast.error('Invalid email or password');
       } else {
+        trackEvent('login_success', { source: 'landing', method: 'credentials' });
         toast.success('Welcome back!');
         router.push('/dashboard');
       }
@@ -597,6 +602,7 @@ export default function LandingPage() {
       });
       const data = await res.json();
       if (res.ok) {
+        trackEvent('signup_completed', { source: 'landing', method: 'email_otp' });
         toast.success(t("regdone", "अकाउंट बन गया! लॉगिन हो रहा है..."));
         setOtpSent(false);
         setOtpValue('');
@@ -618,6 +624,7 @@ export default function LandingPage() {
 
   const scrollToAuth = (tab: 'login' | 'register') => {
     setActiveTab(tab);
+    trackEvent(tab === 'register' ? 'signup_started' : 'login_started', { source: 'landing_cta' });
     document.getElementById('auth')?.scrollIntoView({ behavior: 'smooth' });
   };
 
@@ -655,11 +662,27 @@ export default function LandingPage() {
       <section className="hero">
         <div className="wrap">
           <div className="badge"><b>मुफ्त</b><span> {t("badge", "दुकान और घर दोनों के लिए")}</span></div>
-          <h1 dangerouslySetInnerHTML={{ __html: t("h1", "फ्री बिलिंग, खर्चे का हिसाब<br>और <span class=\"hl\">ऑनलाइन दुकान</span> ऐप") }} />
+          <h1 dangerouslySetInnerHTML={{ __html: t("h1", "फ्री GST बिलिंग, <span class=\"hl\">वॉइस AI</span> और ऑनलाइन दुकान ऐप") }} />
           <p className="sub">{t("sub", "घर का रोज़ का खर्चा लिखें, स्टॉक मैनेज करें, ऑनलाइन दुकान बनाएं और हाजिरी लगाएं — मुफ्त में शुरू करें, स्मार्ट AI फीचर्स के साथ आगे बढ़ें।")}</p>
           <div className="hero-cta">
             <button className="btn btn-solid btn-lg" onClick={() => scrollToAuth('register')}>{t("cta_main", "मुफ्त रजिस्टर करें →")}</button>
-            <a href="#features" className="btn btn-ghost btn-lg">{t("cta_sec", "फीचर्स देखें")}</a>
+            <a
+              href="https://play.google.com/store/apps/details?id=in.billgst.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('playstore_click', { source: 'landing_hero' })}
+              className="btn btn-lg"
+              style={{ background: '#16a34a', color: '#fff', boxShadow: '0 6px 18px rgba(22,163,74,.35)' }}
+            >
+              ▶ {lang === 'en' ? 'Get Android App' : 'Play Store ऐप डाउनलोड'}
+            </a>
+            <Link
+              href="/free-invoice-generator"
+              onClick={() => trackEvent('free_tool_click', { source: 'landing_hero', tool: 'invoice_generator' })}
+              className="btn btn-ghost btn-lg"
+            >
+              {lang === 'en' ? 'Try 1 Bill (No Login)' : 'बिना लॉगिन बिल बनाएं'}
+            </Link>
           </div>
           <p style={{ color: 'var(--ink-soft)', fontSize: '.82rem', marginBottom: '30px' }}>{t("trust", "🔒 कोई क्रेडिट कार्ड नहीं · 60 सेकंड में सेटअप · 1000+ दुकानदारों का भरोसा")}</p>
           <div className="icon-strip">
@@ -894,7 +917,7 @@ export default function LandingPage() {
         <div className="wrap">
           <div className="foot-grid">
             <div><div className="brand" style={{ marginBottom: '10px' }}><img src="/logo-full.jpg?v=2" alt="BillGST Logo" style={{ height: '54px', width: 'auto', objectFit: 'contain' }} /></div><p style={{ color: 'var(--ink-soft)', fontSize: '.86rem', lineHeight: 1.6 }}>{t("fdesc", "भारत के दुकानदारों के लिए बना स्मार्ट बिलिंग और इन्वेंट्री सॉफ्टवेयर। हिंदी और अंग्रेज़ी दोनों उपलब्ध।")}</p><a href="https://wa.me/917498571873" style={{ color: 'var(--accent)' }}>WhatsApp: +91 74985 71873</a></div>
-            <div><h4>{t("fp", "प्रोडक्ट")}</h4><a href="#features">{t("nl1", "फीचर्स")}</a><Link href="/free-gst-billing-software">Free GST Billing Software</Link><Link href="/voice-billing">{t("fvai", "वॉइस बिलिंग एआई")}</Link><Link href="/vyapar-alternative">Vyapar Alternative Free</Link></div>
+            <div><h4>{t("fp", "प्रोडक्ट")}</h4><a href="#features">{t("nl1", "फीचर्स")}</a><Link href="/free-gst-billing-software">Free GST Billing Software</Link><Link href="/voice-billing">{t("fvai", "वॉइस बिलिंग एआई")}</Link><Link href="/vyapar-alternative">Vyapar Alternative Free</Link><a href="https://play.google.com/store/apps/details?id=in.billgst.app" target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('playstore_click', { source: 'landing_footer' })}>Google Play Store App</a></div>
             <div><h4>{t("fc", "कंपनी")}</h4><Link href="/blog">Blog &amp; GST Guides</Link><Link href="/about">{t("fabout", "हमारे बारे में")}</Link><a href="https://wa.me/917498571873">{t("fcontact", "संपर्क करें")}</a><Link href="/privacy">{t("fpriv", "प्राइवेसी पॉलिसी")}</Link></div>
           </div>
           <div className="foot-bottom"><span>© 2026 Billgst </span><span>{t("fmade", "Made in 🇮🇳 India")}</span></div>

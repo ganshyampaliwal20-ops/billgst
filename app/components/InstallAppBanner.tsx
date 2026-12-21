@@ -2,78 +2,82 @@
 import { useState, useEffect } from 'react';
 import { FaGooglePlay, FaTimes } from 'react-icons/fa';
 import { Capacitor } from '@capacitor/core';
+import { trackEvent } from '@/lib/analytics';
 
 export default function InstallAppBanner() {
     const [showBanner, setShowBanner] = useState(false);
 
     useEffect(() => {
-        // Do not show if inside native Capacitor app
+        // Do not show inside native Capacitor app
         if (Capacitor.isNativePlatform()) {
             return;
         }
 
-        // Do not show if already dismissed in web
-        const isDismissed = localStorage.getItem('billgst_playstore_dismissed') === 'true';
-
-        // Check if mobile device
-        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
-
-        if (isMobile && !isDismissed) {
-            // Add a small delay so it doesn't jump immediately on load
-            const timer = setTimeout(() => {
-                setShowBanner(true);
-            }, 1500);
-            return () => clearTimeout(timer);
+        // Respect dismissal for 7 days instead of blocking or nagging forever
+        const dismissedAt = localStorage.getItem('billgst_playstore_dismissed_at');
+        if (dismissedAt && Date.now() - Number(dismissedAt) < 7 * 24 * 60 * 60 * 1000) {
+            return;
         }
+
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
+        if (!isMobile) {
+            return;
+        }
+
+        // Show a non-blocking bottom banner after a brief delay
+        const timer = setTimeout(() => {
+            setShowBanner(true);
+        }, 2500);
+        return () => clearTimeout(timer);
     }, []);
 
     const handleDismiss = () => {
         setShowBanner(false);
-        localStorage.setItem('billgst_playstore_dismissed', 'true');
+        localStorage.setItem('billgst_playstore_dismissed_at', String(Date.now()));
+    };
+
+    const handleInstallClick = () => {
+        trackEvent('playstore_click', { source: 'mobile_bottom_banner' });
+        handleDismiss();
     };
 
     if (!showBanner) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[99999] flex items-center justify-center p-4">
-            <div className="bg-[#121a2f] border border-white/10 rounded-2xl p-6 text-center shadow-2xl relative w-full max-w-sm animate-scaleIn">
-                <style dangerouslySetInnerHTML={{
-                    __html: `
-                    @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-                    .animate-scaleIn { animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-                `}} />
-                
-                <button
-                    onClick={handleDismiss}
-                    className="absolute top-3 right-3 text-white/50 hover:text-white p-2 rounded-full bg-white/5 transition-colors"
-                >
-                    <FaTimes size={16} />
-                </button>
-
-                <div className="w-16 h-16 bg-white rounded-2xl mx-auto mb-4 p-2 shadow-xl flex items-center justify-center">
-                    <img src="/logo.png" alt="BillGST Logo" className="w-full h-full object-contain" />
+        <div
+            className="fixed bottom-3 left-3 right-3 z-[9990] mx-auto max-w-md"
+            style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+            role="region"
+            aria-label="Download BillGST Android App"
+        >
+            <div className="flex items-center gap-3 rounded-2xl border border-slate-700/80 bg-[#0f172a]/95 px-3.5 py-2.5 shadow-2xl backdrop-blur-md">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow">
+                    <img src="/logo.png" alt="BillGST" className="h-full w-full object-contain" />
                 </div>
-                
-                <h2 className="text-2xl font-bold text-white mb-2">Download App</h2>
-                <p className="text-white/70 text-sm mb-6 leading-relaxed">
-                    Sabse behtar experience ke liye BillGST App Google Play Store se download karein!
-                </p>
 
-                <a 
-                    href="https://play.google.com/store/apps/details?id=in.billgst.app" 
-                    target="_blank" 
+                <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-white">BillGST Android App</p>
+                    <p className="truncate text-xs text-slate-300">Fast offline &amp; voice billing — Free</p>
+                </div>
+
+                <a
+                    href="https://play.google.com/store/apps/details?id=in.billgst.app"
+                    target="_blank"
                     rel="noopener noreferrer"
-                    onClick={handleDismiss}
-                    className="flex items-center justify-center gap-3 bg-gradient-to-r from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 text-white w-full py-4 rounded-xl font-bold text-lg shadow-[0_10px_20px_rgba(34,197,94,0.3)] transition-all transform hover:scale-105 active:scale-95"
+                    onClick={handleInstallClick}
+                    className="flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-400 active:scale-95"
                 >
-                    <FaGooglePlay size={24} /> Get it on Play Store
+                    <FaGooglePlay size={12} />
+                    Install
                 </a>
-                
-                <button 
+
+                <button
+                    type="button"
                     onClick={handleDismiss}
-                    className="mt-4 text-white/50 text-xs uppercase font-bold tracking-wider hover:text-white transition-colors"
+                    aria-label="Close banner"
+                    className="shrink-0 rounded-full p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
                 >
-                    Continue in browser
+                    <FaTimes size={13} />
                 </button>
             </div>
         </div>
