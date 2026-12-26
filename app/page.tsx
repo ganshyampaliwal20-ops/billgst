@@ -476,6 +476,13 @@ export default function LandingPage() {
     return () => clearTimeout(timer);
   }, [otpCooldown]);
 
+  // Reset loading state if user navigates back via browser bfcache (e.g., from Google OAuth)
+  useEffect(() => {
+    const handlePageShow = () => setIsLoading(false);
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
+  }, []);
+
   const doGoogleLogin = async () => {
     setAuthError('');
     const isAndroidWebView =
@@ -496,9 +503,43 @@ export default function LandingPage() {
     setIsLoading(true);
     trackEvent('google_auth_click', { source: 'landing', tab: activeTab });
     try {
-      await signIn('google', { callbackUrl: '/dashboard' });
+      const csrfRes = await fetch('/api/auth/csrf');
+      const csrfData = await csrfRes.json().catch(() => ({}));
+      if (!csrfData?.csrfToken) {
+        throw new Error('CSRF token missing');
+      }
+
+      const body = new URLSearchParams({
+        csrfToken: csrfData.csrfToken,
+        callbackUrl: `${window.location.origin}/dashboard`,
+        json: 'true',
+      });
+      const signRes = await fetch('/api/auth/signin/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+      });
+      const signData = await signRes.json().catch(() => ({}));
+      const targetUrl: string = signData?.url || '';
+
+      if (!targetUrl || targetUrl.includes('error=')) {
+        const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const msg = isLocalhost
+          ? 'Localhost (.env.local) me GOOGLE_CLIENT_ID set nahi hai. Google Login live https://billgst.in par chalega, ya localhost par Email OTP use karein.'
+          : (lang === 'en'
+              ? 'Google sign-in could not start. Please try again or use Email OTP below.'
+              : 'Google login start nahi ho paya. Kripya dubara try karein ya niche Email OTP use karein.');
+        setAuthError(msg);
+        toast.error(msg);
+        setIsLoading(false);
+        return;
+      }
+
+      window.location.href = targetUrl;
     } catch {
-      toast.error('Google login failed');
+      const msg = lang === 'en' ? 'Google login failed. Please use Email OTP.' : 'Google login fail hua. Kripya Email OTP use karein.';
+      setAuthError(msg);
+      toast.error(msg);
       setIsLoading(false);
     }
   };
