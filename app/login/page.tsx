@@ -13,6 +13,11 @@ export default function LoginPage() {
                 signIn('google', { callbackUrl: '/dashboard' });
                 return;
             }
+            const err = params.get('error');
+            if (err) {
+                router.replace(`/?login=true&authError=${encodeURIComponent(err)}`);
+                return;
+            }
         }
         // Fallback or explicit routing redirects to the main landing page
         // which now handles authentication through modals

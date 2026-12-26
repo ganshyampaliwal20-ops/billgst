@@ -25,6 +25,11 @@ export const authOptions: AuthOptions = {
         GoogleProvider({
             clientId: process.env.GOOGLE_CLIENT_ID as string,
             clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+            authorization: {
+                params: {
+                    prompt: "select_account",
+                },
+            },
         }),
         CredentialsProvider({
             name: "Credentials",
@@ -89,12 +94,13 @@ export const authOptions: AuthOptions = {
             if (account?.provider === 'google') {
                 try {
                     const email = user.email?.trim().toLowerCase();
-                    const name = user.name || 'Google User';
+                    const rawName = (user.name || email?.split('@')[0] || 'Google User').trim();
+                    const name = rawName.slice(0, 100) || 'Google User';
 
                     if (!email) return false;
 
                     const existingUser = await pool.query(
-                        'SELECT id FROM users WHERE LOWER(email) = LOWER($1) ORDER BY created_at DESC LIMIT 1',
+                        'SELECT id, role FROM users WHERE LOWER(email) = LOWER($1) ORDER BY created_at DESC LIMIT 1',
                         [email]
                     );
 
@@ -111,14 +117,22 @@ export const authOptions: AuthOptions = {
                         );
                         const newUserId = result.rows[0].id;
 
-                        const safeName = name.substring(0, 4).toUpperCase().replace(/[^A-Z]/g, '') || 'USR';
-                        const newRefCode = safeName + Math.floor(1000 + Math.random() * 9000);
-                        await pool.query('INSERT INTO referral_codes (user_id, code) VALUES ($1, $2)', [newUserId, newRefCode]);
+                        try {
+                            const safeName = name.substring(0, 4).toUpperCase().replace(/[^A-Z]/g, '') || 'USR';
+                            const newRefCode = safeName + Math.floor(1000 + Math.random() * 9000);
+                            await pool.query(
+                                'INSERT INTO referral_codes (user_id, code) VALUES ($1, $2) ON CONFLICT (code) DO NOTHING',
+                                [newUserId, newRefCode]
+                            );
+                        } catch (refErr) {
+                            console.error('Google Sign In referral_codes warning:', refErr);
+                        }
 
                         user.id = newUserId.toString();
                         (user as any).role = 'USER';
                     } else {
                         user.id = existingUser.rows[0].id.toString();
+                        (user as any).role = existingUser.rows[0].role || 'USER';
                     }
                 } catch (e) {
                     console.error('Google Sign In Error:', e);
@@ -171,6 +185,7 @@ export const authOptions: AuthOptions = {
     },
     pages: {
         signIn: '/login',
+        error: '/login',
     },
     session: {
         strategy: "jwt",

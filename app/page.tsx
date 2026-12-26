@@ -394,6 +394,7 @@ export default function LandingPage() {
   const [lang, setLang] = useState('en');
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('register');
   const [isLoading, setIsLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
 
   // Form States
   const [loginData, setLoginData] = useState({ email: '', password: '' });
@@ -448,8 +449,25 @@ export default function LandingPage() {
         setActiveTab('register');
         document.getElementById('auth')?.scrollIntoView({ behavior: 'smooth' });
       }
+      const errParam = searchParams.get('authError');
+      if (errParam) {
+        const msg =
+          errParam === 'AccessDenied'
+            ? (lang === 'en'
+                ? 'Google sign-in access was denied or Google OAuth app is not verified yet. Please register/login using Email OTP below.'
+                : 'Google login block ho gaya (AccessDenied). Kripya niche Email OTP se register/login karein.')
+            : errParam === 'OAuthCallback'
+            ? (lang === 'en'
+                ? 'Google login callback failed. Please try again on https://billgst.in or use Email OTP.'
+                : 'Google login complete nahi ho paya (OAuthCallback). Dubara try karein ya Email OTP use karein.')
+            : (lang === 'en'
+                ? `Google login error (${errParam}). Please try again or use Email OTP.`
+                : `Google login me samasya aayi (${errParam}). Kripya Email OTP use karein.`);
+        Promise.resolve().then(() => setAuthError(msg));
+        document.getElementById('auth')?.scrollIntoView({ behavior: 'smooth' });
+      }
     }
-  }, [status, router]);
+  }, [status, router, lang]);
 
   // OTP cooldown timer
   useEffect(() => {
@@ -459,6 +477,22 @@ export default function LandingPage() {
   }, [otpCooldown]);
 
   const doGoogleLogin = async () => {
+    setAuthError('');
+    const isAndroidWebView =
+      typeof window !== 'undefined' &&
+      (Boolean((window as any).Capacitor?.isNativePlatform?.()) ||
+        (/Android/i.test(navigator.userAgent) && /;\s*wv\)/i.test(navigator.userAgent)));
+
+    if (isAndroidWebView) {
+      const msg =
+        lang === 'en'
+          ? 'Google blocks sign-in inside Android App WebView (403 disallowed_useragent). Please register below with Email — OTP appears right in your phone notification!'
+          : 'Android App WebView me Google login ko Google block karta hai (403 error). Kripya niche Email se register karein — OTP sidha upar phone notification me aa jayega!';
+      setAuthError(msg);
+      toast.error(lang === 'en' ? 'Please use Email OTP inside Android App' : 'Android App me niche Email OTP se register karein');
+      return;
+    }
+
     setIsLoading(true);
     trackEvent('google_auth_click', { source: 'landing', tab: activeTab });
     try {
@@ -785,6 +819,32 @@ export default function LandingPage() {
               <div className={`tab ${activeTab === 'register' ? 'active' : ''}`} onClick={() => setActiveTab('register')}>{t("nav_register", "रजिस्टर करें")}</div>
             </div>
             <div className="tab-body">
+              {authError && (
+                <div style={{
+                  background: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  color: '#991b1b',
+                  borderRadius: '10px',
+                  padding: '10px 12px',
+                  marginBottom: '14px',
+                  fontSize: '.82rem',
+                  lineHeight: 1.45,
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  justifyContent: 'space-between',
+                  gap: '8px'
+                }}>
+                  <span>{authError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAuthError('')}
+                    style={{ background: 'none', border: 'none', color: '#991b1b', fontWeight: 700, cursor: 'pointer', padding: 0, lineHeight: 1 }}
+                    aria-label="Dismiss error"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
               {activeTab === 'login' && (
                 <div className="panel active">
                   <h3>{t("wb", "वापसी पर स्वागत है 👋")}</h3><p>{t("wbs", "अपने BillGST अकाउंट में लॉगिन करें")}</p>

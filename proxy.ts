@@ -5,7 +5,7 @@ import type { NextRequest } from "next/server";
 export default async function proxy(req: NextRequest) {
     const token = await getToken({
         req,
-        secret: process.env.NEXTAUTH_SECRET || "temp_debug_secret_12345_should_be_in_env",
+        secret: process.env.NEXTAUTH_SECRET || "billgst_security_fallback_secret_key_9988",
     });
 
     const isAuth = !!token;
