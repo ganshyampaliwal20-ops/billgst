@@ -642,8 +642,8 @@ export default function DashboardPage() {
                     </h1>
                 </div>
 
-                {/* Low Invoice Balance Alert */}
-                {referralData && referralData.balance !== undefined && referralData.balance <= 5 && (
+                {/* Low Invoice Balance Alert — only after 1 month (30+ days) of active usage */}
+                {referralData && referralData.eligibleForLowBalanceAlert === true && referralData.balance !== undefined && referralData.balance <= 5 && (
                     <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px', padding: '16px', marginBottom: '24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', animation: 'fadeUp .4s ease both' }}>
                         <div>
                             <div style={{ color: '#991b1b', fontWeight: 800, fontSize: '14px', marginBottom: '4px' }}>⚠️ Aapke Free Invoices Khatam Hone Wale Hain!</div>

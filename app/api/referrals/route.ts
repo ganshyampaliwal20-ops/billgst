@@ -15,9 +15,13 @@ export async function GET() {
         const client = await pool.connect();
 
         try {
-            // Get user's referral code and balance
+            // Get user's referral code, balance, created_at, and invoice activity
             const userRes = await client.query(`
-                SELECT u.free_invoices_balance, rc.code 
+                SELECT
+                    u.free_invoices_balance,
+                    u.created_at,
+                    rc.code,
+                    (SELECT COUNT(*)::int FROM invoices i WHERE i.created_by = u.id) AS invoice_count
                 FROM users u
                 LEFT JOIN referral_codes rc ON u.id = rc.user_id
                 WHERE u.id = $1
@@ -48,10 +52,18 @@ export async function GET() {
 
             const userData = userRes.rows[0] || {};
             const rewardsData = rewardsRes.rows[0] || {};
+            const createdAt = userData.created_at ? new Date(userData.created_at) : null;
+            const accountAgeDays = createdAt
+                ? Math.floor((Date.now() - createdAt.getTime()) / (24 * 60 * 60 * 1000))
+                : 0;
+            const invoiceCount = parseInt(userData.invoice_count || 0, 10);
+            const eligibleForLowBalanceAlert = accountAgeDays >= 30 && invoiceCount > 0;
 
             return NextResponse.json({
                 code: userData.code,
                 balance: userData.free_invoices_balance || 0,
+                accountAgeDays,
+                eligibleForLowBalanceAlert,
                 totalReferrals: parseInt(rewardsData.total_referrals) || 0,
                 totalEarned: parseInt(rewardsData.total_earned) || 0,
                 referrals: referralsListRes.rows.map((r: any) => ({
