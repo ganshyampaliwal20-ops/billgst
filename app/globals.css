@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light only;
+  forced-color-adjust: none;
   /* Light mode colors - Professional & Clean */
   --background: #f1f5f9;
   /* Slate-100 */
