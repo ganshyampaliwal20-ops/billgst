@@ -82,9 +82,10 @@ export default function CustomerDetailPage() {
         .filter((inv: any) => inv.customer_id === id || inv.customer?.id === id)
         .sort((a: any, b: any) => new Date(b.invoice_date).getTime() - new Date(a.invoice_date).getTime());
 
+    const openingBalance = parseFloat(customer?.opening_balance ?? customer?.openingBalance ?? 0) || 0;
     const totalSales = customerInvoices.reduce((sum: number, inv: any) => sum + parseFloat(inv.total_amount || 0), 0);
     const totalPaid = customerInvoices.reduce((sum: number, inv: any) => sum + parseFloat(inv.paid_amount || 0), 0);
-    const totalDue = Math.max(0, totalSales - totalPaid);
+    const totalDue = Math.max(0, openingBalance + totalSales - totalPaid);
 
     useEffect(() => {
         if (!isClient || !chartRef.current) return;
@@ -233,9 +234,18 @@ export default function CustomerDetailPage() {
                 }
             } catch(e) {}
 
+            // If extra payment remains after clearing invoices, reduce opening_balance
+            const updates: any = {};
+            if (remainingPayment > 0.01 && openingBalance > 0) {
+                updates.opening_balance = Math.max(0, Number((openingBalance - remainingPayment).toFixed(2)));
+            }
+
             toast.success(`✅ ₹${amount.toLocaleString('en-IN')} received via ${paymentMode}`);
-            if (Math.abs(amount - Math.max(0, totalSales - totalPaid)) < 0.1) {
-                await updateCustomer(id, { promise_date: null });
+            if (Math.abs(amount - totalDue) < 0.1) {
+                updates.promise_date = null;
+            }
+            if (Object.keys(updates).length > 0) {
+                await updateCustomer(id, updates);
             }
             await fetchInvoices(true);
             setShowPaymentModal(false);

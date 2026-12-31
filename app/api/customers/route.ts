@@ -43,12 +43,17 @@ export async function POST(request: Request) {
             data.id = uuidv4();
         }
 
+        const openingBalance = Number(data.opening_balance ?? data.openingBalance ?? 0) || 0;
+        const creditLimit = Number(data.credit_limit ?? data.creditLimit ?? 0) || 0;
+        const partyType = data.type || data.partyType || null;
+        const partyState = data.state || null;
+
         try {
             const result = await client.query(
-                `INSERT INTO customers (id, name, email, phone, gstin, address, promise_date, opening_balance, created_by, created_at) 
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW()) 
+                `INSERT INTO customers (id, name, email, phone, gstin, address, promise_date, opening_balance, credit_limit, type, state, created_by, created_at) 
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW()) 
            RETURNING *`,
-                [data.id, data.name, data.email || null, data.phone || null, data.gstin || null, data.address || null, data.promise_date || null, data.opening_balance || 0, userId]
+                [data.id, data.name, data.email || null, data.phone || null, data.gstin || null, data.address || null, data.promise_date || null, openingBalance, creditLimit, partyType, partyState, userId]
             );
             client.release();
             return NextResponse.json(result.rows[0]);
@@ -58,16 +63,20 @@ export async function POST(request: Request) {
                     ALTER TABLE customers ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES users(id);
                     ALTER TABLE customers ADD COLUMN IF NOT EXISTS promise_date DATE;
                     ALTER TABLE customers ADD COLUMN IF NOT EXISTS opening_balance DECIMAL(10,2) DEFAULT 0;
+                    ALTER TABLE customers ADD COLUMN IF NOT EXISTS credit_limit DECIMAL(10,2) DEFAULT 0;
+                    ALTER TABLE customers ADD COLUMN IF NOT EXISTS type VARCHAR(50);
+                    ALTER TABLE customers ADD COLUMN IF NOT EXISTS state VARCHAR(100);
                 `);
                 const result = await client.query(
-                    `INSERT INTO customers (id, name, email, phone, gstin, address, promise_date, opening_balance, created_by, created_at) 
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW()) 
+                    `INSERT INTO customers (id, name, email, phone, gstin, address, promise_date, opening_balance, credit_limit, type, state, created_by, created_at) 
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW()) 
                RETURNING *`,
-                    [data.id, data.name, data.email || null, data.phone || null, data.gstin || null, data.address || null, data.promise_date || null, data.opening_balance || 0, userId]
+                    [data.id, data.name, data.email || null, data.phone || null, data.gstin || null, data.address || null, data.promise_date || null, openingBalance, creditLimit, partyType, partyState, userId]
                 );
                 client.release();
                 return NextResponse.json(result.rows[0]);
             }
+            client.release();
             throw dbError;
         }
 
@@ -87,13 +96,18 @@ export async function PUT(request: Request) {
         const data = await request.json();
         const client = await pool.connect();
 
+        const openingBalance = Number(data.opening_balance ?? data.openingBalance ?? 0) || 0;
+        const creditLimit = Number(data.credit_limit ?? data.creditLimit ?? 0) || 0;
+        const partyType = data.type || data.partyType || null;
+        const partyState = data.state || null;
+
         try {
             const result = await client.query(
                 `UPDATE customers 
-                 SET name = $1, email = $2, phone = $3, gstin = $4, address = $5, promise_date = $6, opening_balance = $9
+                 SET name = $1, email = $2, phone = $3, gstin = $4, address = $5, promise_date = $6, opening_balance = $9, credit_limit = $10, type = $11, state = $12
                  WHERE id = $7 AND created_by = $8
                  RETURNING *`,
-                [data.name, data.email || null, data.phone || null, data.gstin || null, data.address || null, data.promise_date || null, data.id, session.user.id, data.opening_balance || 0]
+                [data.name, data.email || null, data.phone || null, data.gstin || null, data.address || null, data.promise_date || null, data.id, session.user.id, openingBalance, creditLimit, partyType, partyState]
             );
             client.release();
             return NextResponse.json({ success: true, data: result.rows[0] });
@@ -102,17 +116,21 @@ export async function PUT(request: Request) {
                 await client.query(`
                     ALTER TABLE customers ADD COLUMN IF NOT EXISTS promise_date DATE;
                     ALTER TABLE customers ADD COLUMN IF NOT EXISTS opening_balance DECIMAL(10,2) DEFAULT 0;
+                    ALTER TABLE customers ADD COLUMN IF NOT EXISTS credit_limit DECIMAL(10,2) DEFAULT 0;
+                    ALTER TABLE customers ADD COLUMN IF NOT EXISTS type VARCHAR(50);
+                    ALTER TABLE customers ADD COLUMN IF NOT EXISTS state VARCHAR(100);
                 `);
                 const result = await client.query(
                     `UPDATE customers 
-                     SET name = $1, email = $2, phone = $3, gstin = $4, address = $5, promise_date = $6, opening_balance = $9
+                     SET name = $1, email = $2, phone = $3, gstin = $4, address = $5, promise_date = $6, opening_balance = $9, credit_limit = $10, type = $11, state = $12
                      WHERE id = $7 AND created_by = $8
                      RETURNING *`,
-                    [data.name, data.email || null, data.phone || null, data.gstin || null, data.address || null, data.promise_date || null, data.id, session.user.id, data.opening_balance || 0]
+                    [data.name, data.email || null, data.phone || null, data.gstin || null, data.address || null, data.promise_date || null, data.id, session.user.id, openingBalance, creditLimit, partyType, partyState]
                 );
                 client.release();
                 return NextResponse.json({ success: true, data: result.rows[0] });
             }
+            client.release();
             throw dbError;
         }
     } catch (error) {

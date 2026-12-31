@@ -109,7 +109,9 @@ export default function CustomersPage() {
         const customerInvoices = invoices.filter((inv: any) => inv.customer_id === customerId || inv.customer?.id === customerId);
         const total = customerInvoices.reduce((sum: number, inv: any) => sum + (parseFloat(inv.total_amount) || 0), 0);
         const paid = customerInvoices.reduce((sum: number, inv: any) => sum + (parseFloat(inv.paid_amount) || 0), 0);
-        return total - paid;
+        const cust = customers.find((c: any) => c.id === customerId);
+        const opening = parseFloat(cust?.opening_balance ?? cust?.openingBalance ?? 0) || 0;
+        return opening + total - paid;
     };
 
     const getInitials = (name: string) => name.trim().split(' ').map((w: string) => w[0]).join('').substring(0, 2).toUpperCase();
@@ -169,7 +171,7 @@ export default function CustomersPage() {
             id: crypto.randomUUID(),
             name: newName.toUpperCase(),
             phone: newPhone,
-            openingBalance: newBal,
+            opening_balance: parseFloat(newBal) || 0,
             partyType: 'New',
             created_at: new Date().toISOString()
         });

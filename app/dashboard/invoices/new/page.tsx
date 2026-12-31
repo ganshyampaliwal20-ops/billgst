@@ -122,6 +122,8 @@ function NewInvoiceContent() {
     const [newCustLimit, setNewCustLimit] = useState('');
     const [newCustOb, setNewCustOb] = useState('');
     const [showCreditLimit, setShowCreditLimit] = useState(false);
+    const [editingModalCustId, setEditingModalCustId] = useState<string | null>(null);
+    const [hisaabParties, setHisaabParties] = useState<any[]>([]);
 
     // Compliance State
     const [ewayBill, setEwayBill] = useState({
@@ -169,6 +171,54 @@ function NewInvoiceContent() {
         // Add 1 empty row if none
         if (selectedItems.length === 0) addItem();
     }, []); // Run only once on mount
+
+    // Load Business Expenses (Hisaab) party pending balances so customer pending dues stay visible in New Invoice
+    useEffect(() => {
+        let cancelled = false;
+        const computeHisaabList = (list: any[]) =>
+            (Array.isArray(list) ? list : [])
+                .filter((c: any) => c && c.name)
+                .map((c: any) => {
+                    const txns = Array.isArray(c.txns) ? c.txns : [];
+                    let bal = Number(c.balance || 0);
+                    if (txns.length > 0) {
+                        let debitSum = 0;
+                        let creditSum = 0;
+                        txns.forEach((tx: any) => {
+                            const amt = Number(tx?.amt || 0);
+                            if (tx?.type === 'debit') debitSum += amt;
+                            else if (tx?.type === 'credit') creditSum += amt;
+                        });
+                        bal = debitSum - creditSum;
+                    }
+                    return { ...c, balance: bal };
+                });
+
+        const loadHisaab = async () => {
+            try {
+                const { idb } = await import('@/lib/idb');
+                const key = session?.user?.id ? `hisaab_pro_data_${session.user.id}` : 'hisaab_pro_data';
+                const cached = await idb.get(key);
+                if (!cancelled && Array.isArray(cached) && cached.length > 0) {
+                    setHisaabParties(computeHisaabList(cached));
+                }
+            } catch { }
+
+            if (!session?.user?.id) return;
+            try {
+                const res = await fetch('/api/hisaab/sync');
+                if (res.ok) {
+                    const serverList = await res.json();
+                    if (!cancelled && Array.isArray(serverList) && serverList.length > 0) {
+                        setHisaabParties(computeHisaabList(serverList));
+                    }
+                }
+            } catch { }
+        };
+
+        loadHisaab();
+        return () => { cancelled = true; };
+    }, [session?.user?.id]);
 
     // Settings effect
     useEffect(() => {
@@ -446,7 +496,7 @@ function NewInvoiceContent() {
     }, [selectedItems, isInterState, settings.taxType, discountPct, extraCharge, shippingCharge]);
 
     // Handlers
-    const createEmptyItem = () => ({ product_id: '', product_name: '', quantity: 1, unit_price: 0, gst_rate: 18, hsn_code: '', unit: 'PCS' });
+    const createEmptyItem = () => ({ product_id: '', product_name: '', quantity: 1, unit_price: 0, gst_rate: 18, cess_rate: 0, hsn_code: '', unit: 'PCS' });
 
     const addItem = () => {
         setSelectedItems(prev => [...prev, createEmptyItem()]);
@@ -465,6 +515,7 @@ function NewInvoiceContent() {
                         product_name: product.name,
                         unit_price: product.price,
                         gst_rate: product.gst_rate || 18,
+                        cess_rate: product.cess_rate || 0,
                         hsn_code: product.hsn_code || '',
                         unit: product.unit || 'PCS'
                     };
@@ -488,13 +539,30 @@ function NewInvoiceContent() {
         });
     };
 
-    const selectedCustomerBalance = useMemo(() => {
-        if (!customerId) return 0;
-        const cust = safeCustomers.find(c => c.id === customerId);
-        const custPhone = (cust?.phone || '').replace(/\D/g, '');
+    const getHisaabPendingFor = useCallback((name?: string, phone?: string) => {
+        if (!hisaabParties || hisaabParties.length === 0) return 0;
+        const normPhone = (phone || '').replace(/\D/g, '').slice(-10);
+        const normName = (name || '').trim().toLowerCase();
+        if (!normName && normPhone.length < 10) return 0;
+        const match = hisaabParties.find((h: any) => {
+            const hPhone = (h?.phone || '').replace(/\D/g, '').slice(-10);
+            const hName = (h?.name || '').trim().toLowerCase();
+            if (normPhone.length === 10 && hPhone.length === 10 && hPhone === normPhone) return true;
+            if (normName && normName !== 'cash sale' && hName === normName) return true;
+            return false;
+        });
+        return Math.max(Number(match?.balance || 0), 0);
+    }, [hisaabParties]);
+
+    const computeDueForCustomer = useCallback((cust: any) => {
+        if (!cust) return 0;
+        const custPhone = (cust?.phone || '').replace(/\D/g, '').slice(-10);
         const custName = (cust?.name || '').trim().toLowerCase();
 
-        let due = Number(cust?.opening_balance || 0);
+        const opening = Number(cust?.opening_balance ?? cust?.openingBalance ?? 0);
+        const hisaabDue = getHisaabPendingFor(cust?.name, cust?.phone);
+        let due = opening > 0 ? opening : hisaabDue;
+
         for (const inv of (invoices || [])) {
             if (editInvoiceId && inv.id === editInvoiceId) continue;
             const isUnpaid = (inv.status || '').toUpperCase() !== 'PAID';
@@ -502,12 +570,12 @@ function NewInvoiceContent() {
             if (!isUnpaid || !isNotEstimate) continue;
 
             const invCustId = inv.customer?.id || inv.customer_id;
-            const iPhone = (inv.customer?.phone || '').replace(/\D/g, '');
+            const iPhone = (inv.customer?.phone || '').replace(/\D/g, '').slice(-10);
             const iName = (inv.customer?.name || '').trim().toLowerCase();
 
             const matched =
-                (invCustId && invCustId === customerId) ||
-                (custPhone && custPhone.length >= 10 && iPhone && custPhone === iPhone) ||
+                (invCustId && invCustId === cust.id) ||
+                (custPhone && custPhone.length === 10 && iPhone && custPhone === iPhone) ||
                 (custName && custName !== 'cash sale' && iName === custName);
 
             if (matched) {
@@ -515,35 +583,20 @@ function NewInvoiceContent() {
             }
         }
         return due;
-    }, [customerId, safeCustomers, invoices, editInvoiceId]);
+    }, [invoices, editInvoiceId, getHisaabPendingFor]);
+
+    const selectedCustomerBalance = useMemo(() => {
+        if (!customerId) return 0;
+        const cust = safeCustomers.find(c => c.id === customerId);
+        return cust ? computeDueForCustomer(cust) : 0;
+    }, [customerId, safeCustomers, computeDueForCustomer]);
 
     const getCustomerBalance = useCallback((custId: string) => {
         if (!custId) return 0;
         if (custId === customerId) return selectedCustomerBalance;
         const cust = safeCustomers.find(c => c.id === custId);
-        const custPhone = (cust?.phone || '').replace(/\D/g, '');
-        const custName = (cust?.name || '').trim().toLowerCase();
-
-        let due = Number(cust?.opening_balance || 0);
-        for (const inv of (invoices || [])) {
-            if (editInvoiceId && inv.id === editInvoiceId) continue;
-            const isUnpaid = (inv.status || '').toUpperCase() !== 'PAID';
-            const isNotEstimate = !['QUOTATION', 'DELIVERY_CHALLAN', 'PROFORMA_INVOICE', 'E_WAY_BILL'].includes((inv.type || '').toUpperCase());
-            if (!isUnpaid || !isNotEstimate) continue;
-
-            const invCustId = inv.customer?.id || inv.customer_id;
-            const iPhone = (inv.customer?.phone || '').replace(/\D/g, '');
-            const iName = (inv.customer?.name || '').trim().toLowerCase();
-            if (
-                (invCustId && invCustId === custId) ||
-                (custPhone && custPhone.length >= 10 && iPhone && custPhone === iPhone) ||
-                (custName && custName !== 'cash sale' && iName === custName)
-            ) {
-                due += Math.max((Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0), 0);
-            }
-        }
-        return due;
-    }, [customerId, selectedCustomerBalance, safeCustomers, invoices, editInvoiceId]);
+        return cust ? computeDueForCustomer(cust) : 0;
+    }, [customerId, selectedCustomerBalance, safeCustomers, computeDueForCustomer]);
 
     const startVoiceBilling = async () => {
         if (typeof window === 'undefined') return;
@@ -888,39 +941,132 @@ function NewInvoiceContent() {
         }
     };
 
+    const resetModalCustomerFields = () => {
+        setEditingModalCustId(null);
+        setNewCustName('');
+        setNewCustPhone('');
+        setNewCustGstin('');
+        setNewCustAddress('');
+        setNewCustEmail('');
+        setNewCustLimit('');
+        setNewCustOb('');
+        setShowCreditLimit(false);
+    };
+
+    const prefillModalFromCustomer = (c: any) => {
+        setEditingModalCustId(c.id || null);
+        setNewCustName(c.name || '');
+        setNewCustPhone((c.phone || '').replace(/\D/g, '').slice(-10));
+        setNewCustGstin(c.gstin || '');
+        setNewCustAddress(c.address || '');
+        setNewCustEmail(c.email || '');
+        if (Number(c.credit_limit || 0) > 0) {
+            setNewCustLimit(String(c.credit_limit));
+            setShowCreditLimit(true);
+        } else {
+            setNewCustLimit('');
+            setShowCreditLimit(false);
+        }
+        const obVal = Number(c.opening_balance ?? c.openingBalance ?? 0);
+        const hDue = getHisaabPendingFor(c.name, c.phone);
+        const initialOb = obVal > 0 ? obVal : hDue;
+        setNewCustOb(initialOb > 0 ? String(initialOb) : '');
+    };
+
+    const openCustomerModal = () => {
+        if (customerId) {
+            resetModalCustomerFields();
+        } else if (newCustName.trim()) {
+            const qLower = newCustName.trim().toLowerCase();
+            const existing = safeCustomers.find((c: any) => c.name.trim().toLowerCase() === qLower);
+            if (existing) {
+                prefillModalFromCustomer(existing);
+            } else {
+                const hMatch = hisaabParties.find((h: any) => (h?.name || '').trim().toLowerCase() === qLower);
+                if (hMatch) {
+                    setNewCustPhone((hMatch.phone || '').replace(/\D/g, '').slice(-10));
+                    const hDue = Math.max(Number(hMatch.balance || 0), 0);
+                    if (hDue > 0 && !newCustOb) setNewCustOb(String(hDue));
+                }
+            }
+        }
+        setShowCustomerModal(true);
+    };
+
     const handleAddCustomer = async () => {
-        if (!newCustName || newCustName.length < 2) {
+        const cleanName = newCustName.trim();
+        const cleanPhone = newCustPhone.replace(/\D/g, '');
+        if (!cleanName || cleanName.length < 2) {
             return toast.error('Sahi Naam zaroori hai');
         }
-        if (newCustPhone && newCustPhone.length !== 10) {
+        if (cleanPhone && cleanPhone.length !== 10) {
             return toast.error('Agar phone daala hai to sahi 10-digit number dalo');
         }
         try {
+            // Check if user selected/typed an already-saved customer to avoid creating a 0-balance duplicate
+            const existingCust = editingModalCustId
+                ? safeCustomers.find((c: any) => c.id === editingModalCustId)
+                : safeCustomers.find((c: any) =>
+                    (cleanPhone.length === 10 && (c.phone || '').replace(/\D/g, '').slice(-10) === cleanPhone) ||
+                    c.name.trim().toLowerCase() === cleanName.toLowerCase()
+                );
+
+            if (existingCust) {
+                const parsedOb = newCustOb !== '' ? Number(newCustOb) : Number(existingCust.opening_balance ?? 0);
+                const parsedLimit = newCustLimit !== '' ? Number(newCustLimit) : Number(existingCust.credit_limit || 0);
+                const needsUpdate =
+                    parsedOb !== Number(existingCust.opening_balance ?? 0) ||
+                    parsedLimit !== Number(existingCust.credit_limit || 0) ||
+                    (cleanPhone && cleanPhone !== (existingCust.phone || '')) ||
+                    (newCustGstin && newCustGstin !== (existingCust.gstin || '')) ||
+                    (newCustAddress && newCustAddress !== (existingCust.address || '')) ||
+                    (newCustEmail && newCustEmail !== (existingCust.email || ''));
+
+                if (needsUpdate) {
+                    const updateCustomerFn = (useStore.getState() as any).updateCustomer;
+                    if (updateCustomerFn) {
+                        await updateCustomerFn(existingCust.id, {
+                            name: cleanName,
+                            phone: cleanPhone || existingCust.phone || '',
+                            gstin: newCustGstin || existingCust.gstin || '',
+                            address: newCustAddress || existingCust.address || '',
+                            email: newCustEmail || existingCust.email || '',
+                            type: newCustType || existingCust.type,
+                            state: newCustState || existingCust.state,
+                            credit_limit: parsedLimit,
+                            opening_balance: parsedOb
+                        });
+                    }
+                }
+                setCustomerId(existingCust.id);
+                setNewCustName(cleanName || existingCust.name);
+                setShowCustomerModal(false);
+                resetModalCustomerFields();
+                const dueNow = Math.max(parsedOb, getCustomerBalance(existingCust.id));
+                toast.success(`✓ ${existingCust.name} select ho gaya${dueNow > 0 ? ` (Pending: ₹${dueNow.toLocaleString('en-IN')})` : ''}`);
+                return;
+            }
+
+            const hFallback = newCustOb !== '' ? Number(newCustOb) : getHisaabPendingFor(cleanName, cleanPhone);
             const newCust = {
                 id: generateId(),
-                name: newCustName,
-                phone: newCustPhone,
+                name: cleanName,
+                phone: cleanPhone,
                 gstin: newCustGstin,
                 address: newCustAddress,
                 email: newCustEmail,
                 type: newCustType,
                 state: newCustState,
                 credit_limit: newCustLimit ? Number(newCustLimit) : 0,
-                opening_balance: newCustOb ? Number(newCustOb) : 0,
+                opening_balance: hFallback || 0,
                 created_at: new Date().toISOString()
             };
             const result = await addCustomer(newCust);
             if (result) {
-                setCustomerId(newCust.id);
+                setCustomerId(result.id || newCust.id);
                 setShowCustomerModal(false);
-                setNewCustName('');
-                setNewCustPhone('');
-                setNewCustGstin('');
-                setNewCustAddress('');
-                setNewCustEmail('');
-                setNewCustLimit('');
-                setNewCustOb('');
-                toast.success(`✓ ${newCustName} save ho gaya!`);
+                resetModalCustomerFields();
+                toast.success(`✓ ${cleanName} save ho gaya!`);
             }
         } catch (e) {
             toast.error('Galti hui add karne me');
@@ -944,17 +1090,47 @@ function NewInvoiceContent() {
         setIsSubmitting(true);
         try {
             const isInclusive = settings.taxType === 'INCLUSIVE';
-            const customer = safeCustomers.find(c => c.id === customerId);
+            let resolvedCustomer = safeCustomers.find(c => c.id === customerId);
+            let resolvedCustomerId = customerId;
+
+            // If user typed a customer name directly without clicking + Add Customer, link/save customer so pending dues persist
+            const typedName = newCustName.trim();
+            if (!resolvedCustomerId && typedName && typedName.toLowerCase() !== 'cash sale') {
+                const matchedExisting = safeCustomers.find((c: any) => c.name.trim().toLowerCase() === typedName.toLowerCase());
+                if (matchedExisting) {
+                    resolvedCustomer = matchedExisting;
+                    resolvedCustomerId = matchedExisting.id;
+                    setCustomerId(matchedExisting.id);
+                } else {
+                    const obAmt = newCustOb ? Number(newCustOb) : getHisaabPendingFor(typedName, newCustPhone);
+                    const created = await addCustomer({
+                        id: generateId(),
+                        name: typedName,
+                        phone: newCustPhone.replace(/\D/g, ''),
+                        gstin: newCustGstin,
+                        address: newCustAddress,
+                        email: newCustEmail,
+                        type: newCustType,
+                        state: newCustState,
+                        credit_limit: newCustLimit ? Number(newCustLimit) : 0,
+                        opening_balance: obAmt || 0,
+                        created_at: new Date().toISOString()
+                    });
+                    if (created?.id) {
+                        resolvedCustomer = created;
+                        resolvedCustomerId = created.id;
+                        setCustomerId(created.id);
+                    }
+                }
+            }
+
+            const customer = resolvedCustomer;
             const breakdown = calculateInvoiceTotal(validItems, isInterState, isInclusive);
 
             if (customer && customer.credit_limit > 0) {
-                const storeInvs = (useStore.getState() as any).invoices || [];
-                const pastDue = storeInvs
-                    .filter((i: any) => (i.customer?.id === customer.id || i.customer_id === customer.id) && i.status !== 'PAID')
-                    .reduce((sum: number, inv: any) => sum + (Number(inv.total_amount) - Number(inv.paid_amount)), 0);
-
-                const newDue = totals.grandTotal - (parseFloat(paidAmount) || 0);
-                const projectedBalance = pastDue + newDue + (Number(customer.opening_balance) || 0);
+                const pastDue = computeDueForCustomer(customer);
+                const newDue = Math.max(totals.grandTotal - (parseFloat(paidAmount) || 0), 0);
+                const projectedBalance = pastDue + newDue;
 
                 if (projectedBalance > customer.credit_limit) {
                     if (!window.confirm(`⚠️ ALERT: ${customer.name} ki credit limit (₹${customer.credit_limit}) cross ho rahi hai!nnUnka total udhaar (Pichla baki + abhi ka) ₹${projectedBalance} ho jayega.nnKya aap phir bhi ye invoice save karna chahte hain?`)) {
@@ -968,7 +1144,7 @@ function NewInvoiceContent() {
                 id: generateId(),
                 invoice_number: invoiceNumber,
                 customer: {
-                    id: customerId || 'CASH',
+                    id: resolvedCustomerId || 'CASH',
                     name: customer?.name || newCustName || 'Cash Sale',
                     gstin: customer?.gstin || '',
                     phone: customer?.phone || '',
@@ -1005,7 +1181,7 @@ function NewInvoiceContent() {
                     ...invoice,
                     id: editInvoiceId,
                     customer: {
-                        id: customerId || 'CASH',
+                        id: resolvedCustomerId || 'CASH',
                         name: customer?.name || newCustName || 'Cash Sale',
                         gstin: customer?.gstin || '',
                         phone: customer?.phone || '',
@@ -1036,7 +1212,7 @@ function NewInvoiceContent() {
                             const { generateInvoicePDF } = await import('@/lib/pdf-generator');
 
                             // Calculate previous balance for PDF
-                            const prevBal = getCustomerBalance(customerId);
+                            const prevBal = customer ? computeDueForCustomer(customer) : 0;
                             const invForPdf = { ...invoice, previous_balance: prevBal };
 
                             const doc = await generateInvoicePDF(invForPdf, updatedProfileForPdf, false);
@@ -1494,7 +1670,8 @@ function NewInvoiceContent() {
                                         onBlur={() => setTimeout(() => setShowCustList(false), 180)}
                                         onChange={e => {
                                             setShowCustList(true);
-                                            const found = customers.find((c: any) => c.name === e.target.value);
+                                            const valClean = e.target.value.trim().toLowerCase();
+                                            const found = safeCustomers.find((c: any) => c.name.trim().toLowerCase() === valClean);
                                             if (found) {
                                                 setCustomerId(found.id);
                                                 setNewCustName(found.name);
@@ -1504,33 +1681,100 @@ function NewInvoiceContent() {
                                             }
                                         }}
                                     />
-                                    <button type="button" onClick={() => setShowCustomerModal(true)} className="new-btn flex-shrink-0 flex items-center justify-center w-[46px] h-[46px]"><FaPlus /></button>
+                                    <button type="button" onClick={openCustomerModal} className="new-btn flex-shrink-0 flex items-center justify-center w-[46px] h-[46px]"><FaPlus /></button>
                                 </div>
                                 {showCustList && (() => {
                                     const q = (customers.find((c: any) => c.id === customerId)?.name || newCustName || '').toLowerCase().trim();
-                                    const matches = safeCustomers.filter((c: any) => !q || c.name.toLowerCase().includes(q)).slice(0, 6);
-                                    if (matches.length === 0) return null;
+                                    const savedMatches = safeCustomers.filter((c: any) =>
+                                        !q || c.name.toLowerCase().includes(q) || (c.phone && c.phone.includes(q))
+                                    );
+                                    const hisaabOnlyMatches = (hisaabParties || []).filter((h: any) => {
+                                        const hName = (h?.name || '').trim().toLowerCase();
+                                        const hPhone = (h?.phone || '').replace(/\D/g, '').slice(-10);
+                                        if (!hName) return false;
+                                        const alreadyInSaved = safeCustomers.some((c: any) =>
+                                            c.name.trim().toLowerCase() === hName ||
+                                            (hPhone.length === 10 && (c.phone || '').replace(/\D/g, '').slice(-10) === hPhone)
+                                        );
+                                        if (alreadyInSaved) return false;
+                                        return !q || hName.includes(q) || (h.phone && h.phone.includes(q));
+                                    });
+                                    if (savedMatches.length === 0 && hisaabOnlyMatches.length === 0) return null;
                                     return (
-                                        <div className="absolute left-0 right-12 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-40 max-h-44 overflow-y-auto">
+                                        <div className="absolute left-0 right-12 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg z-40 max-h-56 overflow-y-auto">
                                             <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-100 bg-slate-50 text-[10px] font-bold text-slate-500 uppercase">
                                                 <span>Saved Customers</span>
                                                 <button type="button" onMouseDown={(e) => { e.preventDefault(); setShowCustList(false); }} className="text-slate-400 hover:text-slate-700 px-1">✕</button>
                                             </div>
-                                            {matches.map((c: any) => (
-                                                <div
-                                                    key={c.id}
-                                                    onMouseDown={(e) => {
-                                                        e.preventDefault();
-                                                        setCustomerId(c.id);
-                                                        setNewCustName(c.name);
-                                                        setShowCustList(false);
-                                                    }}
-                                                    className="px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-indigo-50 cursor-pointer flex items-center justify-between border-b border-slate-50 last:border-none"
-                                                >
-                                                    <span className="truncate">{c.name}</span>
-                                                    {c.phone && <span className="text-[11px] text-slate-400 ml-2 shrink-0">{c.phone}</span>}
-                                                </div>
-                                            ))}
+                                            {savedMatches.slice(0, 10).map((c: any) => {
+                                                const bal = getCustomerBalance(c.id);
+                                                return (
+                                                    <div
+                                                        key={c.id}
+                                                        onMouseDown={(e) => {
+                                                            e.preventDefault();
+                                                            setCustomerId(c.id);
+                                                            setNewCustName(c.name);
+                                                            setShowCustList(false);
+                                                        }}
+                                                        className="px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-indigo-50 cursor-pointer flex items-center justify-between gap-2 border-b border-slate-50 last:border-none"
+                                                    >
+                                                        <div className="min-w-0 flex-1">
+                                                            <div className="truncate">{c.name}</div>
+                                                            {c.phone && <div className="text-[11px] text-slate-400">{c.phone}</div>}
+                                                        </div>
+                                                        {bal > 0 && (
+                                                            <span className="text-[11px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full shrink-0">
+                                                                ₹{bal.toLocaleString('en-IN')} due
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                            {hisaabOnlyMatches.slice(0, 5).map((h: any, idx: number) => {
+                                                const hDue = Math.max(Number(h.balance || 0), 0);
+                                                return (
+                                                    <div
+                                                        key={`hisaab-${h.id || idx}`}
+                                                        onMouseDown={async (e) => {
+                                                            e.preventDefault();
+                                                            setShowCustList(false);
+                                                            const cleanPhone = (h.phone || '').replace(/\D/g, '').slice(-10);
+                                                            const created = await addCustomer({
+                                                                id: generateId(),
+                                                                name: h.name,
+                                                                phone: cleanPhone,
+                                                                type: 'Grahak',
+                                                                opening_balance: hDue,
+                                                                created_at: new Date().toISOString()
+                                                            });
+                                                            if (created?.id) {
+                                                                setCustomerId(created.id);
+                                                                setNewCustName(created.name || h.name);
+                                                            } else {
+                                                                setCustomerId('');
+                                                                setNewCustName(h.name);
+                                                                setNewCustPhone(cleanPhone);
+                                                                setNewCustOb(hDue > 0 ? String(hDue) : '');
+                                                            }
+                                                        }}
+                                                        className="px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-indigo-50 cursor-pointer flex items-center justify-between gap-2 border-b border-slate-50 last:border-none"
+                                                    >
+                                                        <div className="min-w-0 flex-1">
+                                                            <div className="truncate flex items-center gap-1.5">
+                                                                <span>{h.name}</span>
+                                                                <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">Hisaab</span>
+                                                            </div>
+                                                            {h.phone && <div className="text-[11px] text-slate-400">{h.phone}</div>}
+                                                        </div>
+                                                        {hDue > 0 && (
+                                                            <span className="text-[11px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full shrink-0">
+                                                                ₹{hDue.toLocaleString('en-IN')} due
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
                                         </div>
                                     );
                                 })()}
@@ -2596,25 +2840,68 @@ function NewInvoiceContent() {
 
                             <div className="qap-sec-label">{t.recentCustomers || 'Recent Customers'}</div>
                             <div className="qap-recent-chips">
-                                {safeCustomers.slice(-4).map((c: any, i: number) => {
+                                {safeCustomers.slice(0, 6).map((c: any, i: number) => {
                                     const colors = [
                                         'linear-gradient(135deg,#4f46e5,#7c3aed)',
                                         'linear-gradient(135deg,#10b981,#059669)',
                                         'linear-gradient(135deg,#f59e0b,#d97706)',
                                         'linear-gradient(135deg,#ef4444,#dc2626)'
                                     ];
+                                    const chipDue = getCustomerBalance(c.id);
                                     return (
                                         <div key={c.id} className="qap-recent-chip" onClick={() => {
-                                            setNewCustName(c.name);
-                                            setNewCustPhone(c.phone || '');
-                                            toast.success(`${c.name} pre-filled`);
+                                            prefillModalFromCustomer(c);
+                                            toast.success(`${c.name} selected${chipDue > 0 ? ` • Pending: ₹${chipDue.toLocaleString('en-IN')}` : ''}`);
                                         }}>
                                             <div className="qap-chip-av" style={{ background: colors[i % colors.length] }}>{c.name[0]?.toUpperCase()}</div>
                                             <span className="qap-chip-name">{c.name.split(' ')[0]}</span>
+                                            {chipDue > 0 && (
+                                                <span style={{ fontSize: 10, fontWeight: 800, color: '#dc2626', background: '#fee2e2', padding: '1px 6px', borderRadius: 99 }}>
+                                                    ₹{chipDue.toLocaleString('en-IN')}
+                                                </span>
+                                            )}
                                         </div>
                                     );
                                 })}
                             </div>
+
+                            {(() => {
+                                const qName = newCustName.trim().toLowerCase();
+                                const qPhone = newCustPhone.replace(/\D/g, '').slice(-10);
+                                const matchedExisting = editingModalCustId
+                                    ? safeCustomers.find((c: any) => c.id === editingModalCustId)
+                                    : (qName || qPhone.length === 10)
+                                        ? safeCustomers.find((c: any) =>
+                                            (qPhone.length === 10 && (c.phone || '').replace(/\D/g, '').slice(-10) === qPhone) ||
+                                            (qName && c.name.trim().toLowerCase() === qName)
+                                        )
+                                        : null;
+                                if (!matchedExisting) return null;
+                                const existingDue = getCustomerBalance(matchedExisting.id);
+                                return (
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 12px', marginBottom: 14, borderRadius: 12, background: existingDue > 0 ? '#fef2f2' : '#eef2ff', border: `1.5px solid ${existingDue > 0 ? '#fecaca' : '#c7d2fe'}` }}>
+                                        <div style={{ minWidth: 0 }}>
+                                            <div style={{ fontSize: 12, fontWeight: 800, color: '#0f172a' }}>{matchedExisting.name}</div>
+                                            <div style={{ fontSize: 11, fontWeight: 700, color: existingDue > 0 ? '#dc2626' : '#4f46e5' }}>
+                                                {existingDue > 0 ? `Pending Amount: ₹${existingDue.toLocaleString('en-IN')} due` : 'Existing Customer (₹0 pending)'}
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setCustomerId(matchedExisting.id);
+                                                setNewCustName(matchedExisting.name);
+                                                setShowCustomerModal(false);
+                                                resetModalCustomerFields();
+                                                toast.success(`✓ ${matchedExisting.name} selected`);
+                                            }}
+                                            style={{ background: '#4f46e5', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 12px', fontSize: 11, fontWeight: 800, cursor: 'pointer', flexShrink: 0 }}
+                                        >
+                                            Select
+                                        </button>
+                                    </div>
+                                );
+                            })()}
 
                             <div className="qap-sec-label">{t.requiredInfo || 'Required Information'}</div>
 
@@ -2624,7 +2911,16 @@ function NewInvoiceContent() {
                                 </div>
                                 <div className="qap-field-inner">
                                     <span className="qap-field-lbl">{t.nameLabel || 'Name'} <span className="req">*</span></span>
-                                    <input type="text" placeholder={t.nameLabel || 'Name'} value={newCustName} onChange={e => setNewCustName(e.target.value)} />
+                                    <input type="text" placeholder={t.nameLabel || 'Name'} value={newCustName} onChange={e => {
+                                        const val = e.target.value;
+                                        setNewCustName(val);
+                                        if (editingModalCustId) {
+                                            const ed = safeCustomers.find((c: any) => c.id === editingModalCustId);
+                                            if (ed && ed.name.trim().toLowerCase() !== val.trim().toLowerCase()) {
+                                                setEditingModalCustId(null);
+                                            }
+                                        }
+                                    }} />
                                 </div>
                                 <div className="qap-field-check">
                                     <svg viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -2638,7 +2934,7 @@ function NewInvoiceContent() {
                                 </div>
                                 <div className="qap-field-inner">
                                     <span className="qap-field-lbl">{t.phoneNumberLabel || 'Phone Number'} <span className="qap-opt-tag">{t.optional || 'Optional'}</span></span>
-                                    <input type="tel" placeholder="10 digit mobile number" value={newCustPhone} maxLength={10} onChange={e => setNewCustPhone(e.target.value.replace(/D/g, ''))} />
+                                    <input type="tel" placeholder="10 digit mobile number" value={newCustPhone} maxLength={10} onChange={e => setNewCustPhone(e.target.value.replace(/\D/g, ''))} />
                                 </div>
                                 <div className="qap-field-check">
                                     <svg viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
