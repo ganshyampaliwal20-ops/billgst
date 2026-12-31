@@ -467,11 +467,11 @@ export default function DashboardLayout({
                 <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
                     {/* Header - Fixed inside the flex container, below safe area automatically */}
                     <header className="z-50 shrink-0 bg-white shadow-sm border-b border-slate-200 flex flex-col items-center w-full md:hidden">
-                        <div className="w-full max-w-[1600px] flex items-center justify-between px-5 sm:px-8 md:px-12 h-[50px]">
+                        <div className="w-full max-w-[1600px] flex items-center justify-between px-3 sm:px-6 md:px-12 h-[50px]">
                             <div className="flex items-center justify-between w-full h-full relative">
                                 {/* Left Side: Logo + Business Name */}
                                 <div className="flex items-center gap-3">
-                                    <Link href="/dashboard" className="flex items-center gap-2.5 group" style={{ paddingLeft: '4px', marginBottom: '0px' }}>
+                                    <Link href="/dashboard" className="flex items-center gap-2.5 group" style={{ paddingLeft: '0px', marginBottom: '0px' }}>
                                         <div className="relative w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-xl p-1 overflow-hidden shadow-xs border border-slate-200 group-hover:border-slate-400 transition-all flex-shrink-0 bg-white">
                                             <Image
                                                 src={businessProfile?.logo || "/logo.png"}
@@ -493,7 +493,7 @@ export default function DashboardLayout({
                                 <div className="flex-1"></div>
 
                                 {/* Right Side: Menu */}
-                                <div className="flex items-center gap-2 md:gap-4 pr-5">
+                                <div className="flex items-center gap-1.5 md:gap-4 pr-0">
                                     <Link
                                         href="/dashboard/settings"
                                         className="flex items-center justify-center w-8 h-8 md:w-10 md:h-10 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-full transition-all"
