@@ -1342,9 +1342,9 @@ function NewInvoiceContent() {
                 .s-line { flex:1; height:2px; background:#e2e8f0; max-width:50px; min-width:30px; margin:0 6px; flex-shrink:0; }
 
                 /* Main layout */
-                .form-outer { max-width:1400px; margin:0 auto; padding:24px 32px 110px; display:grid; grid-template-columns:minmax(0, 1fr) 380px; gap:24px; align-items:start; }
-                .left-col { display:flex; flex-direction:column; gap:16px; min-width:0; }
-                .right-col { position:sticky; top:16px; display:flex; flex-direction:column; gap:16px; min-width:0; }
+                .form-outer { max-width:1400px; margin:0 auto; padding:20px 28px 104px; display:grid; grid-template-columns:minmax(0, 1fr) 380px; gap:20px; align-items:start; }
+                .left-col { display:flex; flex-direction:column; gap:14px; min-width:0; }
+                .right-col { position:sticky; top:16px; display:flex; flex-direction:column; gap:14px; min-width:0; }
 
                 /* Customer & details: PC pe 4 columns */
                 .details-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; align-items:end; margin-bottom:20px; }
@@ -1352,7 +1352,7 @@ function NewInvoiceContent() {
                 /* Document type: ek row me barabar */
                 .doc-tabs { display:grid; grid-template-columns:repeat(6, 1fr); gap:12px; }
                 /* Cards */
-                .card { background:var(--card); border-radius:var(--radius-lg); padding:clamp(16px,3vw,24px); box-shadow:0 1px 2px rgba(20,20,50,.04),0 8px 24px rgba(20,20,50,.05); border:none; margin-bottom:16px; }
+                .card { background:var(--card); border-radius:var(--radius-lg); padding:clamp(16px,3vw,22px); box-shadow:0 2px 10px rgba(15,23,42,.04); border:1px solid #e2e8f0; margin-bottom:0; }
                 .c-title { display:flex; align-items:center; gap:12px; margin-bottom:18px; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:1px; color:#3A3F63; }
                 .c-icon { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
 
@@ -1474,7 +1474,7 @@ function NewInvoiceContent() {
 
                 /* Responsive */
                 @media (max-width: 1100px) {
-                  .form-outer { grid-template-columns:1fr; padding:16px 16px 110px; }
+                  .form-outer { grid-template-columns:1fr; gap:14px; padding:14px 12px 96px; }
                   .right-col { position:static; }
                   .details-grid { grid-template-columns:repeat(2, 1fr); }
                   .doc-tabs { grid-template-columns:repeat(3,1fr); gap:10px; overflow:hidden; }
@@ -1632,7 +1632,7 @@ function NewInvoiceContent() {
 
             <form onSubmit={handleSubmit} onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') e.preventDefault(); }} className="form-outer">
                 {/* Left Column */}
-                <div className="left-col pb-28">
+                <div className="left-col">
                     {/* Document Type */}
                     <div className="card">
                         <div className="c-title"><div className="c-icon" style={{ background: '#ede9fe', color: '#6d28d9' }}><FaFileInvoice /></div> Document Type</div>
@@ -2360,7 +2360,7 @@ function NewInvoiceContent() {
                     </div>
 
                     {/* Totals Summary */}
-                    <div className="totals-box mb-6">
+                    <div className="totals-box">
                         <div className="space-y-4">
                             <div className="flex justify-between items-center opacity-60"><span className="text-xs">{t.subtotal}</span><span className="t-val">₹{totals.subtotal.toFixed(2)}</span></div>
                             <div className="flex justify-between items-center opacity-60"><span className="text-xs">{t.discountLabel || 'Discount'}</span><span className="t-val text-green-400">- ₹{totals.discountAmt.toFixed(2)}</span></div>
@@ -2374,7 +2374,7 @@ function NewInvoiceContent() {
                     </div>
 
                     {/* Extra Charges */}
-                    <div className="card mb-6">
+                    <div className="card">
                         <div className="c-title"><div className="c-icon" style={{ background: '#fff7ed', color: '#c2410c' }}><FaTruck /></div> {t.discountShippingTitle || 'Discount & Shipping'}</div>
                         <div className="grid grid-cols-2 gap-4 mb-4">
                             <div><label className="fl">{t.discountPercentage || 'Discount (%)'}</label><input type="number" className="fi text-slate-900" value={discountPct} onChange={e => setDiscountPct(e.target.value)} /></div>
@@ -2384,7 +2384,7 @@ function NewInvoiceContent() {
                     </div>
 
                     {/* Payment Info */}
-                    <div className="card mb-6">
+                    <div className="card">
                         <div className="c-title"><div className="c-icon" style={{ background: '#fef9c3', color: '#854d0e' }}><FaReceipt /></div> {t.paymentDetails || 'Payment Details'}</div>
                         <div className="pay-grid mb-6">
                             {['Cash', 'UPI', 'Bank', 'Credit'].map(m => (
@@ -2401,14 +2401,14 @@ function NewInvoiceContent() {
                     </div>
 
                     {/* Notes & Terms */}
-                    <div className="card mb-6">
+                    <div className="card">
                         <div className="c-title"><div className="c-icon" style={{ background: '#f1f5f9', color: '#64748b' }}><FaReceipt /></div> {t.termsNotes}</div>
-                        <textarea className="fi min-h-[100px] bg-slate-50 border-dashed text-slate-900" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Terms & conditions or personal message..."></textarea>
+                        <textarea className="fi min-h-[92px] bg-slate-50 border-dashed text-slate-900" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Terms & conditions or personal message..."></textarea>
                     </div>
                     {/* E-Way Bill Section */}
-                    <div className="card border border-indigo-100 shadow-md mb-6">
+                    <div className="card">
                         <div className="c-title flex justify-between items-center cursor-pointer mb-0 pb-0 border-b-0" onClick={() => setShowEwayBill(!showEwayBill)}>
-                            <div className="flex items-center"><div className="c-icon" style={{ background: '#e0e7ff', color: '#4f46e5' }}><FaTruck /></div> E-Way Bill Details</div>
+                            <div className="flex items-center gap-3"><div className="c-icon" style={{ background: '#e0e7ff', color: '#4f46e5' }}><FaTruck /></div> E-Way Bill Details</div>
                             <div>
                                 <label className="oswitch pointer-events-none" style={{ margin: 0 }}>
                                     <input type="checkbox" checked={showEwayBill} readOnly />
@@ -2485,10 +2485,10 @@ function NewInvoiceContent() {
                 </div>
 
                 {/* Right Column */}
-                <div className="right-col pb-24">
+                <div className="right-col">
 
                     {/* PDF Size Preview */}
-                    <div className="card mb-6">
+                    <div className="card">
                         <div
                             className="flex justify-between items-center cursor-pointer pb-1"
                             onClick={() => {
@@ -2670,7 +2670,7 @@ function NewInvoiceContent() {
 
 
                     {/* Advanced Options */}
-                    <div className="card mb-6">
+                    <div className="card">
                         <div className="c-title"><div className="c-icon" style={{ background: '#fef2f2', color: '#ef4444' }}>⚙️</div> Options</div>
 
                         <div className="opt-row">
